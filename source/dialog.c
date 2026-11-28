@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "menu.h"
+#include "saves.h"
 #include "libfont.h"
 #include "dcpad.h"
 #include "mini18n.h"
@@ -59,7 +60,7 @@ static void drawDialog(const char* msg, const char *dialog_opts[], int selected)
         }
     }
 
-    DrawFormatString(0, dialog_rect.y + DIALOG_WINDOW_HEIGHT - 30, "\x12 %s   \x13 %s", _("OK"), _("Cancel"));
+    DrawFormatString(0, dialog_rect.y + DIALOG_WINDOW_HEIGHT - 30, "%c %s   %c %s", CHAR_BTN_A, _("OK"), CHAR_BTN_B, _("Cancel"));
     SetFontAlign(FONT_ALIGN_LEFT);
 }
 
@@ -71,8 +72,8 @@ int show_dialog(int tdialog, const char * format, ...)
     const char* ok_opt[] = {ok_str, NULL};
     const char* yesno_opt[] = {yesno_str, NULL};
 
-    snprintf(ok_str, sizeof(ok_str), "\x12 %s", _("OK"));
-    snprintf(yesno_str, sizeof(yesno_str), "\x12 %s   \x13 %s", _("Yes"), _("No"));
+    snprintf(ok_str, sizeof(ok_str), "%c %s", CHAR_BTN_A, _("OK"));
+    snprintf(yesno_str, sizeof(yesno_str), "%c %s   %c %s", CHAR_BTN_A, _("Yes"), CHAR_BTN_B, _("No"));
 
     va_start(opt, format);
     vsnprintf(buf, sizeof(buf), format, opt);

@@ -154,31 +154,31 @@ static const char* get_button_prompts(char* prompt)
 		case MENU_EXT_SAVES:
 		case MENU_VMU_SAVES:
 		case MENU_VMC_SAVES:
-			snprintf(prompt, 0xFF, "\x12 %s    \x13 %s    \x11 %s    \x10 %s", _("Select"), _("Back"), _("Details"), _("Refresh"));
+			snprintf(prompt, 0xFF, "%c %s    %c %s    %c %s    %c %s", CHAR_BTN_A, _("Select"), CHAR_BTN_B, _("Back"), CHAR_BTN_Y, _("Details"), CHAR_BTN_X, _("Refresh"));
 			break;
 
 		case MENU_ONLINE_DB:
 		case MENU_USER_BACKUP:
-			snprintf(prompt, 0xFF, "\x12 %s    \x13 %s    \x10 %s", _("Select"), _("Back"), _("Refresh"));
+			snprintf(prompt, 0xFF, "%c %s    %c %s    %c %s", CHAR_BTN_A, _("Select"), CHAR_BTN_B, _("Back"), CHAR_BTN_X, _("Refresh"));
 			break;
 
 		case MENU_SETTINGS:
 		case MENU_CODE_OPTIONS:
-			snprintf(prompt, 0xFF, "\x12 %s    \x13 %s", _("Select"), _("Back"));
+			snprintf(prompt, 0xFF, "%c %s    %c %s", CHAR_BTN_A, _("Select"), CHAR_BTN_B, _("Back"));
 			break;
 
 		case MENU_CREDITS:
 		case MENU_PATCH_VIEW:
 		case MENU_SAVE_DETAILS:
-			snprintf(prompt, 0xFF, "\x13 %s", _("Back"));
+			snprintf(prompt, 0xFF, "%c %s", CHAR_BTN_B, _("Back"));
 			break;
 
 		case MENU_PATCHES:
-			snprintf(prompt, 0xFF, "\x12 %s    \x11 %s    \x13 %s", _("Select"), _("View Code"), _("Back"));
+			snprintf(prompt, 0xFF, "%c %s    %c %s    %c %s", CHAR_BTN_A, _("Select"), CHAR_BTN_Y, _("View Code"), CHAR_BTN_B, _("Back"));
 			break;
 
 		case MENU_HEX_EDITOR:
-			snprintf(prompt, 0xFF, "\x12 %s    \x10 %s    \x13 %s", _("Value Up"), _("Value Down"), _("Exit"));
+			snprintf(prompt, 0xFF, "%c %s    %c %s    %c %s", CHAR_BTN_A, _("Value Up"), CHAR_BTN_X, _("Value Down"), CHAR_BTN_B, _("Exit"));
 			break;
 
 		case MENU_MAIN_SCREEN:
