@@ -685,8 +685,8 @@ int ReadVmuCodes(save_entry_t * save)
 		cmd = _createHeaderCode(_("Save Game Backup"));
 		list_append(save->codes, cmd);
 		_addVmuCopyCommand(save->codes, CHAR_ICON_COPY " ", _("Copy save game to another VMU"), _("Copy to"), CMD_COPY_SAVE_HDD, save->path);
-		_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .DCI format"), _("Export .DCI to"), CMD_COPY_SAVE_USB, FILE_TYPE_DCI);
 		_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .VMI/.VMS format"), _("Export .VMI/.VMS to"), CMD_COPY_SAVE_USB, FILE_TYPE_VMI);
+		_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .DCI format"), _("Export .DCI to"), CMD_COPY_SAVE_USB, FILE_TYPE_DCI);
 
 		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_WARN " ", _("Delete Save Game"), CMD_DELETE_SAVE);
 		list_append(save->codes, cmd);
@@ -713,8 +713,8 @@ int ReadVmuCodes(save_entry_t * save)
 	list_append(save->codes, cmd);
 
 	_addVmuCopyCommand(save->codes, CHAR_ICON_COPY " ", _("Copy save game to another VMU"), _("Copy to"), CMD_COPY_SAVE_HDD, save->path);
-	_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .DCI format"), _("Export .DCI to"), CMD_COPY_SAVE_USB, FILE_TYPE_DCI);
 	_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .VMI/.VMS format"), _("Export .VMI/.VMS to"), CMD_COPY_SAVE_USB, FILE_TYPE_VMI);
+	_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .DCI format"), _("Export .DCI to"), CMD_COPY_SAVE_USB, FILE_TYPE_DCI);
 
 	cmd = _createHeaderCode(_("Save Game Tools"));
 	list_append(save->codes, cmd);
@@ -829,7 +829,7 @@ list_t * ReadBackupList(const char* userPath)
 	save_entry_t * item;
 	list_t *list = list_alloc();
 
-	item = _createSaveEntry(SAVE_FLAG_ZIP, CHAR_ICON_ZIP " ", _("Extract Archives (Zip, 7z)"));
+	item = _createSaveEntry(SAVE_FLAG_ZIP, CHAR_ICON_ZIP " ", _("Extract Archives (Zip)"));
 	item->path = strdup(menu_options[3].options[apollo_config.storage]);
 	item->type = FILE_TYPE_ZIP;
 	list_append(list, item);
@@ -1358,18 +1358,17 @@ static void _ReadOnlineListEx(const char* urlPath, uint16_t flag, list_t *list)
 list_t * ReadOnlineList(const char* urlPath)
 {
 	char url[256];
-	list_t *list = list_alloc();
+	list_t *list;
+
+	// no Saves DB source was picked
+	if (!urlPath[0])
+		return NULL;
+
+	list = list_alloc();
 
 	// DC save-games (Zip VMI/VMS): a local DB path already points at the DC folder
 	snprintf(url, sizeof(url), (urlPath[0] == '/') ? "%s" : "%sDC/", urlPath);
 	_ReadOnlineListEx(url, SAVE_FLAG_DC, list);
-
-	// the online DB couldn't be read: use a local copy (disc, SD, PC) if there's one
-	if (!list_count(list) && urlPath[0] != '/' && find_local_savedb(url))
-	{
-		LOG("Online Saves DB not available, using %s", url);
-		_ReadOnlineListEx(url, SAVE_FLAG_DC, list);
-	}
 
 	if (!list_count(list))
 	{
@@ -1481,6 +1480,17 @@ int get_save_details(const save_entry_t* save, char **details)
 			save->title_id,
 			save->dir_name);
 
+		return 1;
+	}
+
+	if (save->flags & SAVE_FLAG_ONLINE)
+	{
+		asprintf(details, "%s\n----- Online Database -----\n"
+			"Game: %s\n"
+			"Folder: %s\n",
+			save->path,
+			save->name,
+			save->title_id);
 		return 1;
 	}
 

@@ -47,15 +47,15 @@ menu_option_t menu_options[] = {
 		.options = (char**) ext_src,
 		.type = APP_OPTION_LIST,
 		.value = &apollo_config.storage,
-		.callback = owner_callback
+		.callback = storage_callback
 	},
-/*
-	{ .name = _i18n("Version Update Check"), 
+	{ .name = _i18n("Check for Updates"), 
 		.options = NULL, 
-		.type = APP_OPTION_BOOL, 
-		.value = &apollo_config.update, 
+		.type = APP_OPTION_CALL, 
+		.value = NULL, 
 		.callback = update_callback 
 	},
+/*
 	{ .name = _i18n("Update Application Data"), 
 		.options = NULL, 
 		.type = APP_OPTION_CALL, 
@@ -69,10 +69,10 @@ menu_option_t menu_options[] = {
 		.value = NULL, 
 		.callback = clearcache_callback 
 	},
-	{ .name = _i18n("Enable Debug Log"),
+	{ .name = _i18n("Debug Log"),
 		.options = NULL,
-		.type = APP_OPTION_CALL,
-		.value = NULL,
+		.type = APP_OPTION_BOOL,
+		.value = &apollo_config.dbglog,
 		.callback = log_callback 
 	},
 	{ .name = NULL }
@@ -114,7 +114,7 @@ void upd_appdata_callback(int sel)
 {
 	int i;
 
-	if (!http_download(ONLINE_PATCH_URL, "apollo-psp-update.zip", APOLLO_LOCAL_CACHE "appdata.zip", 1))
+	if (!http_download(ONLINE_PATCH_URL, "apollo-dc-update.zip", APOLLO_LOCAL_CACHE "appdata.zip", 1))
 	{
 		show_message(_("Error! Can't download data update pack!"));
 		return;
@@ -128,105 +128,172 @@ void upd_appdata_callback(int sel)
 	unlink_secure(APOLLO_LOCAL_CACHE "appdata.zip");
 }
 
-void update_callback(int sel)
+// "x.y.z" (an optional leading 'v') as one number, for comparing versions
+static int parse_version(const char* ver)
 {
-	apollo_config.update = !sel;
+	int major = 0, minor = 0, patch = 0;
 
-	if (!apollo_config.update)
+	if (*ver == 'v' || *ver == 'V')
+		ver++;
+
+	if (sscanf(ver, "%d.%d.%d", &major, &minor, &patch) < 2)
+		return -1;
+
+	return (major * 10000 + minor * 100 + patch);
+}
+
+// The value of a JSON string field ("key": "value"), copied into `out`
+static int json_get_string(const char* json, const char* key, char* out, size_t size)
+{
+	char pattern[64];
+	const char *start, *end;
+
+	snprintf(pattern, sizeof(pattern), "\"%s\"", key);
+	if ((start = strstr(json, pattern)) == NULL)
+		return 0;
+
+	start += strlen(pattern);
+	while (*start == ' ' || *start == '\t' || *start == '\r' || *start == '\n' || *start == ':')
+		start++;
+
+	if (*start++ != '"' || (end = strchr(start, '"')) == NULL || (size_t)(end - start) >= size)
+		return 0;
+
+	memcpy(out, start, end - start);
+	out[end - start] = 0;
+	return 1;
+}
+
+// Ask GitHub for the latest apollo-dc release. Only a newer version is reported,
+// unless `verbose` (the user asked for the check): then every outcome is.
+void check_app_version(int verbose)
+{
+	char *buffer, latest[32];
+	int ret, local_ver, latest_ver;
+
+	if (!network_up())
+	{
+		if (verbose)
+			show_message("%s\n\n%s\n%s", _("Error! No network connection"), _("A Broadband Adapter or LAN Adapter is needed"), _("to check for updates"));
 		return;
+	}
 
 	LOG("checking latest Apollo version at %s", APOLLO_UPDATE_URL);
 
-	if (!http_download(APOLLO_UPDATE_URL, NULL, APOLLO_LOCAL_CACHE "ver.check", 0))
+	init_loading_screen(_("Checking for updates..."));
+	ret = http_download(APOLLO_UPDATE_URL, NULL, APOLLO_LOCAL_CACHE "ver.check", 0);
+	stop_loading_screen();
+
+	if (!ret)
 	{
 		LOG("http request to %s failed", APOLLO_UPDATE_URL);
+		if (verbose)
+			show_message(_("Error! Couldn't check for updates"));
 		return;
 	}
 
-	char *buffer;
-	long size = 0;
-
-	buffer = readTextFile(APOLLO_LOCAL_CACHE "ver.check", &size);
-
+	buffer = readTextFile(APOLLO_LOCAL_CACHE "ver.check", NULL);
+	unlink_secure(APOLLO_LOCAL_CACHE "ver.check");
 	if (!buffer)
 		return;
 
-	LOG("received %ld bytes", size);
-
-	static const char find[] = "\"name\":\"Apollo Save Tool v";
-	const char* start = strstr(buffer, find);
-	if (!start)
-	{
-		LOG("no name found");
-		goto end_update;
-	}
-
-	LOG("found name");
-	start += sizeof(find) - 1;
-
-	char* end = strchr(start, '"');
-	if (!end)
-	{
-		LOG("no end of name found");
-		goto end_update;
-	}
-	*end = 0;
-	LOG("latest version is %s", start);
-
-	if (strcasecmp(APOLLO_VERSION, start) == 0)
-	{
-		LOG("no need to update");
-		goto end_update;
-	}
-
-	start = strstr(end+1, "\"browser_download_url\":\"");
-	if (!start)
-		goto end_update;
-
-	start += 24;
-	end = strchr(start, '"');
-	if (!end)
-	{
-		LOG("no download URL found");
-		goto end_update;
-	}
-
-	*end = 0;
-	LOG("download URL is %s", start);
-
-	if (show_dialog(DIALOG_TYPE_YESNO, _("New version available! Download update?")))
-	{
-		if (http_download(start, NULL, "ms0:/APOLLO/apollo-psp.zip", 1))
-			show_message(_("Update downloaded to ms0:/APOLLO/apollo-psp.zip"));
-		else
-			show_message(_("Download error!"));
-	}
-
-end_update:
+	ret = json_get_string(buffer, "tag_name", latest, sizeof(latest));
 	free(buffer);
-	return;
+
+	local_ver = parse_version(APOLLO_VERSION);
+	latest_ver = ret ? parse_version(latest) : -1;
+	if (latest_ver < 0)
+	{
+		LOG("no release version found");
+		if (verbose)
+			show_message(_("Error! Couldn't check for updates"));
+		return;
+	}
+
+	LOG("latest version is %s (running v%s)", latest, APOLLO_VERSION);
+
+	if (latest_ver > local_ver)
+	{
+		char line1[96], line2[96];
+
+		// translated lines with a value each: built first, then shown together
+		snprintf(line1, sizeof(line1), _("New version available: %s"), latest);
+		snprintf(line2, sizeof(line2), _("(you have v%s)"), APOLLO_VERSION);
+		show_message("%s\n%s\n\n%s\n%s", line1, line2, _("Download it from:"), APOLLO_RELEASES_URL);
+	}
+	else if (verbose)
+		show_message(_("You have the latest version (v%s)"), APOLLO_VERSION);
 }
 
-void owner_callback(int sel)
+// "Check for Updates": run the check now and report the result
+void update_callback(int sel)
 {
+	check_app_version(1);
+}
+
+void storage_callback(int sel)
+{
+	extern save_list_t usb_saves;
+	extern save_list_t user_backup;
+
 	apollo_config.storage = sel;
+
+	// External Saves and User Tools keep their lists: drop them, so the new source is read next time
+	if (usb_saves.list)
+	{
+		UnloadGameList(usb_saves.list);
+		usb_saves.list = NULL;
+		menu_old_sel[MENU_EXT_SAVES] = 0;
+	}
+
+	if (user_backup.list)
+	{
+		UnloadGameList(user_backup.list);
+		user_backup.list = NULL;
+		menu_old_sel[MENU_USER_BACKUP] = 0;
+	}
+}
+
+#define APOLLO_LOG_FILE		USB_PATH "apollo.log"
+
+// Debug log to the SD card, if the setting is on: a fresh log every launch.
+// Without an SD card, logging stays on the serial console (TTY).
+void start_debug_log(void)
+{
+	if (apollo_config.dbglog && dbglogger_init_mode(FILE_LOGGER, APOLLO_LOG_FILE, 1) != FILE_LOGGER)
+		dbglogger_init_mode(TTY_LOGGER, NULL, 0);
 }
 
 void log_callback(int sel)
 {
-	dbglogger_init_mode(FILE_LOGGER, USB_PATH "apollo.log", 1);
-	show_message("%s\n\n%s", _("Debug Logging Enabled!"), USB_PATH "apollo.log");
+	apollo_config.dbglog = !sel;
+
+	if (!apollo_config.dbglog)
+	{
+		show_message(_("Debug Logging Disabled"));
+		return;
+	}
+
+	if (dbglogger_init_mode(FILE_LOGGER, APOLLO_LOG_FILE, 1) != FILE_LOGGER)
+	{
+		apollo_config.dbglog = 0;
+		dbglogger_init_mode(TTY_LOGGER, NULL, 0);
+		show_message("%s\n%s\n\n%s", _("Error! Couldn't create the log file:"), APOLLO_LOG_FILE, _("Use a FAT formatted card in an SD card adapter"));
+		return;
+	}
+
+	show_message("%s\n\n%s", _("Debug Logging Enabled!"), APOLLO_LOG_FILE);
 }
 
 /*
- * Settings are kept on a VMU as APOLLO__OPTS, a 2-block data file:
+ * Settings are kept on a VMU as APOLLOCONFIG, a 2-block data file:
  *   0x000  VMS header (descriptions, 1 icon, CRC, palette)
  *   0x080  32x32 icon
  *   0x280  app_config_t
  * At launch every VMU is searched; the settings are written back to the VMU they
  * came from, or to the first VMU found.
  */
-#define SETTINGS_FILE           "APOLLO__OPTS"
+#define SETTINGS_FILE           "APOLLOCONFIG"
 #define SETTINGS_BLOCKS         2
 #define SETTINGS_DATA_OFF       (VMS_HEADER_SIZE + VMS_ICON_SIZE)
 

@@ -555,10 +555,6 @@ msgstr ""
 msgid "Hex Edit save game file"
 msgstr ""
 
-#: saves.c:832
-msgid "Extract Archives (Zip, 7z)"
-msgstr ""
-
 #: saves.c:859
 msgid "Local Web Server (full system access)"
 msgstr ""
@@ -663,10 +659,6 @@ msgstr ""
 msgid "Clear Local Cache"
 msgstr ""
 
-#: settings.c:72
-msgid "Enable Debug Log"
-msgstr ""
-
 #: settings.c:110
 msgid "Local cache folder cleaned:"
 msgstr ""
@@ -681,18 +673,6 @@ msgstr ""
 
 #: settings.c:126
 msgid "Error! Can't extract data update pack!"
-msgstr ""
-
-#: settings.c:197
-msgid "New version available! Download update?"
-msgstr ""
-
-#: settings.c:200
-msgid "Update downloaded to ms0:/APOLLO/apollo-psp.zip"
-msgstr ""
-
-#: settings.c:202
-msgid "Download error!"
 msgstr ""
 
 #: settings.c:218
@@ -717,4 +697,92 @@ msgstr ""
 
 #: zip_util.c:153
 msgid "Extracting files..."
+msgstr ""
+
+#: settings.c:221
+msgid "(you have v%s)"
+msgstr ""
+
+#: settings.c:177
+msgid "A Broadband Adapter or LAN Adapter is needed"
+msgstr ""
+
+#: settings.c:52
+msgid "Check for Updates"
+msgstr ""
+
+#: settings.c:183
+msgid "Checking for updates..."
+msgstr ""
+
+#: main.c:417
+msgid "Connect a network adapter, or put"
+msgstr ""
+
+#: settings.c:72
+msgid "Debug Log"
+msgstr ""
+
+#: settings.c:273
+msgid "Debug Logging Disabled"
+msgstr ""
+
+#: main.c:391
+msgid "Disc (/cd/)"
+msgstr ""
+
+#: settings.c:222
+msgid "Download it from:"
+msgstr ""
+
+#: settings.c:191 settings.c:209
+msgid "Error! Couldn't check for updates"
+msgstr ""
+
+#: settings.c:281
+msgid "Error! Couldn't create the log file:"
+msgstr ""
+
+#: settings.c:177
+msgid "Error! No network connection"
+msgstr ""
+
+#: saves.c:832
+msgid "Extract Archives (Zip)"
+msgstr ""
+
+#: settings.c:220
+msgid "New version available: %s"
+msgstr ""
+
+#: main.c:417
+msgid "No Saves DB available!"
+msgstr ""
+
+#: main.c:410
+msgid "Online (apollo-saves)"
+msgstr ""
+
+#: main.c:391
+msgid "PC (/pc/)"
+msgstr ""
+
+#: main.c:391
+msgid "SD card (/sd/)"
+msgstr ""
+
+#: main.c:421
+msgid "Select Saves DB"
+msgstr ""
+
+#: settings.c:225
+msgid "You have the latest version (v%s)"
+msgstr ""
+
+#: main.c:417
+msgid "the Saves DB on the disc or SD card"
+msgstr ""
+
+#: settings.c:177
+msgid "to check for updates"
 msgstr ""

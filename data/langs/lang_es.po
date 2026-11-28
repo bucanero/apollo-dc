@@ -556,10 +556,6 @@ msgstr "Comprimir en"
 msgid "Hex Edit save game file"
 msgstr "Editar archivo de partida en hexadecimal"
 
-#: saves.c:832
-msgid "Extract Archives (Zip, 7z)"
-msgstr "Extraer Archivos (Zip, 7z)"
-
 #: saves.c:859
 msgid "Local Web Server (full system access)"
 msgstr "Servidor Web Local (acceso completo al sistema)"
@@ -664,10 +660,6 @@ msgstr "Origen de Partidas Externas"
 msgid "Clear Local Cache"
 msgstr "Limpiar Caché Local"
 
-#: settings.c:72
-msgid "Enable Debug Log"
-msgstr "Habilitar Registro de Depuración"
-
 #: settings.c:110
 msgid "Local cache folder cleaned:"
 msgstr "Carpeta de caché local limpiada:"
@@ -683,18 +675,6 @@ msgstr "¡%d archivos de datos actualizados exitosamente!"
 #: settings.c:126
 msgid "Error! Can't extract data update pack!"
 msgstr "¡Error! ¡No se puede extraer la actualización de datos!"
-
-#: settings.c:197
-msgid "New version available! Download update?"
-msgstr "¡Nueva versión disponible! ¿Descargar actualización?"
-
-#: settings.c:200
-msgid "Update downloaded to ms0:/APOLLO/apollo-psp.zip"
-msgstr "Actualización descargada en ms0:/APOLLO/apollo-psp.zip"
-
-#: settings.c:202
-msgid "Download error!"
-msgstr "¡Error de descarga!"
 
 #: settings.c:218
 msgid "Debug Logging Enabled!"
@@ -719,3 +699,91 @@ msgstr "VMU %c%d - %d bloques libres"
 #: zip_util.c:153
 msgid "Extracting files..."
 msgstr "Extrayendo archivos..."
+
+#: settings.c:221
+msgid "(you have v%s)"
+msgstr "(tienes la v%s)"
+
+#: settings.c:177
+msgid "A Broadband Adapter or LAN Adapter is needed"
+msgstr "Se necesita un Broadband Adapter o LAN Adapter"
+
+#: settings.c:52
+msgid "Check for Updates"
+msgstr "Buscar Actualizaciones"
+
+#: settings.c:183
+msgid "Checking for updates..."
+msgstr "Buscando actualizaciones..."
+
+#: main.c:417
+msgid "Connect a network adapter, or put"
+msgstr "Conecta un adaptador de red, o copia"
+
+#: settings.c:72
+msgid "Debug Log"
+msgstr "Registro de Depuración"
+
+#: settings.c:273
+msgid "Debug Logging Disabled"
+msgstr "Registro de depuración desactivado"
+
+#: main.c:391
+msgid "Disc (/cd/)"
+msgstr "Disco (/cd/)"
+
+#: settings.c:222
+msgid "Download it from:"
+msgstr "Descárgala desde:"
+
+#: settings.c:191 settings.c:209
+msgid "Error! Couldn't check for updates"
+msgstr "¡Error! No se pudo buscar actualizaciones"
+
+#: settings.c:281
+msgid "Error! Couldn't create the log file:"
+msgstr "¡Error! No se pudo crear el archivo de registro:"
+
+#: settings.c:177
+msgid "Error! No network connection"
+msgstr "¡Error! Sin conexión de red"
+
+#: saves.c:832
+msgid "Extract Archives (Zip)"
+msgstr "Extraer Archivos (Zip)"
+
+#: settings.c:220
+msgid "New version available: %s"
+msgstr "Nueva versión disponible: %s"
+
+#: main.c:417
+msgid "No Saves DB available!"
+msgstr "¡No hay ninguna base de datos disponible!"
+
+#: main.c:410
+msgid "Online (apollo-saves)"
+msgstr "En línea (apollo-saves)"
+
+#: main.c:391
+msgid "PC (/pc/)"
+msgstr "PC (/pc/)"
+
+#: main.c:391
+msgid "SD card (/sd/)"
+msgstr "Tarjeta SD (/sd/)"
+
+#: main.c:421
+msgid "Select Saves DB"
+msgstr "Seleccionar Base de Datos"
+
+#: settings.c:225
+msgid "You have the latest version (v%s)"
+msgstr "Tienes la última versión (v%s)"
+
+#: main.c:417
+msgid "the Saves DB on the disc or SD card"
+msgstr "la base de datos al disco o a la tarjeta SD"
+
+#: settings.c:177
+msgid "to check for updates"
+msgstr "para buscar actualizaciones"

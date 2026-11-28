@@ -556,10 +556,6 @@ msgstr "圧縮先:"
 msgid "Hex Edit save game file"
 msgstr "セーブデータをHex編集"
 
-#: saves.c:832
-msgid "Extract Archives (Zip, 7z)"
-msgstr "アーカイブを解凍 (Zip, 7z)"
-
 #: saves.c:859
 msgid "Local Web Server (full system access)"
 msgstr "ローカルWebサーバー (フルシステムアクセス)"
@@ -664,10 +660,6 @@ msgstr "外部セーブデータソース"
 msgid "Clear Local Cache"
 msgstr "ローカルキャッシュを消去"
 
-#: settings.c:72
-msgid "Enable Debug Log"
-msgstr "デバッグログを有効化"
-
 #: settings.c:110
 msgid "Local cache folder cleaned:"
 msgstr "ローカルキャッシュフォルダをクリーンアップしました:"
@@ -683,18 +675,6 @@ msgstr "%d個のデータファイルを更新しました!"
 #: settings.c:126
 msgid "Error! Can't extract data update pack!"
 msgstr "エラー!データ更新パックを展開できません!"
-
-#: settings.c:197
-msgid "New version available! Download update?"
-msgstr "新しいバージョンが利用可能です!アップデートをダウンロードしますか?"
-
-#: settings.c:200
-msgid "Update downloaded to ms0:/APOLLO/apollo-psp.zip"
-msgstr "アップデートをダウンロードしました: ms0:/APOLLO/apollo-psp.zip"
-
-#: settings.c:202
-msgid "Download error!"
-msgstr "ダウンロードエラー!"
 
 #: settings.c:218
 msgid "Debug Logging Enabled!"
@@ -719,3 +699,91 @@ msgstr "VMU %c%d - 空き %d ブロック"
 #: zip_util.c:153
 msgid "Extracting files..."
 msgstr "ファイルを抽出中..."
+
+#: settings.c:221
+msgid "(you have v%s)"
+msgstr "(現在のバージョン: v%s)"
+
+#: settings.c:177
+msgid "A Broadband Adapter or LAN Adapter is needed"
+msgstr "ブロードバンドアダプタかLANアダプタが必要です"
+
+#: settings.c:52
+msgid "Check for Updates"
+msgstr "アップデートを確認"
+
+#: settings.c:183
+msgid "Checking for updates..."
+msgstr "アップデートを確認中..."
+
+#: main.c:417
+msgid "Connect a network adapter, or put"
+msgstr "ネットワークアダプタを接続するか、"
+
+#: settings.c:72
+msgid "Debug Log"
+msgstr "デバッグログ"
+
+#: settings.c:273
+msgid "Debug Logging Disabled"
+msgstr "デバッグログ無効"
+
+#: main.c:391
+msgid "Disc (/cd/)"
+msgstr "ディスク (/cd/)"
+
+#: settings.c:222
+msgid "Download it from:"
+msgstr "ダウンロードはこちら:"
+
+#: settings.c:191 settings.c:209
+msgid "Error! Couldn't check for updates"
+msgstr "エラー!アップデートを確認できませんでした"
+
+#: settings.c:281
+msgid "Error! Couldn't create the log file:"
+msgstr "エラー!ログファイルを作成できませんでした:"
+
+#: settings.c:177
+msgid "Error! No network connection"
+msgstr "エラー!ネットワークに接続されていません"
+
+#: saves.c:832
+msgid "Extract Archives (Zip)"
+msgstr "アーカイブを解凍 (Zip)"
+
+#: settings.c:220
+msgid "New version available: %s"
+msgstr "新しいバージョンがあります: %s"
+
+#: main.c:417
+msgid "No Saves DB available!"
+msgstr "セーブデータベースがありません!"
+
+#: main.c:410
+msgid "Online (apollo-saves)"
+msgstr "オンライン (apollo-saves)"
+
+#: main.c:391
+msgid "PC (/pc/)"
+msgstr "PC (/pc/)"
+
+#: main.c:391
+msgid "SD card (/sd/)"
+msgstr "SDカード (/sd/)"
+
+#: main.c:421
+msgid "Select Saves DB"
+msgstr "セーブデータベースを選択"
+
+#: settings.c:225
+msgid "You have the latest version (v%s)"
+msgstr "最新バージョンです (v%s)"
+
+#: main.c:417
+msgid "the Saves DB on the disc or SD card"
+msgstr "ディスクかSDカードにデータベースを入れてください"
+
+#: settings.c:177
+msgid "to check for updates"
+msgstr "(アップデートの確認用)"

@@ -3,7 +3,8 @@
 [![Downloads][img_downloads]][app_downloads] [![Release][img_latest]][app_latest] [![License][img_license]][app_license]
 [![DC Build](https://github.com/bucanero/apollo-dc/actions/workflows/build.yml/badge.svg)](https://github.com/bucanero/apollo-dc/actions/workflows/build.yml)
 ![Dreamcast](https://img.shields.io/badge/-Dreamcast-F04E23?style=flat&logo=sega&logoColor=white)
-[![Twitter](https://img.shields.io/twitter/follow/dparrino?label=Follow)](https://twitter.com/dparrino)
+[![Twitter](https://img.shields.io/twitter/follow/dparrino?label=Follow)](https://x.com/dparrino)
+[![Ask DeepWiki](https://img.shields.io/badge/Ask-DeepWiki-blue)](https://deepwiki.com/bucanero/apollo-dc)
 
 **Apollo Save Tool** is an application to manage save-game files on the Sega Dreamcast.
 
@@ -11,14 +12,14 @@ This homebrew app allows you to manage, back up, patch, and import save-game fil
 
 ![image](./docs/screenshot-main.png)
 
-**Comments, ideas, suggestions?** You can [contact me](https://github.com/bucanero/) on [Twitter](https://twitter.com/dparrino) and on [my website](http://www.bucanero.com.ar/).
+**Comments, ideas, suggestions?** You can [contact me](https://github.com/bucanero/) on [Twitter](https://x.com/dparrino) and on [my website](http://www.bucanero.com.ar/).
 
 # Features
 
 * **Easy to use:** no advanced setup needed.
 * **Standalone:** no computer required, everything happens on the Dreamcast.
 * **Self-booting disc:** the app, the save patches and the Saves DB on a single `.cdi` image.
-* **Settings on the VMU:** your settings are kept in a small `APOLLO__OPTS` file (2 blocks), found on any VMU at startup.
+* **Settings on the VMU:** your settings are kept in a small `APOLLOCONFIG` file (2 blocks), found on any VMU at startup.
 
 ## VMU Save Management
 
@@ -38,7 +39,8 @@ This homebrew app allows you to manage, back up, patch, and import save-game fil
 
 ## Saves Database
 
-* **Offline Saves DB:** browse the [Apollo saves database](https://github.com/bucanero/apollo-saves) of Dreamcast save-games, stored on the disc, and import them straight to a VMU.
+* **Saves DB:** browse the [Apollo saves database](https://github.com/bucanero/apollo-saves) of Dreamcast save-games, and import them straight to a VMU.
+* **Online or offline:** pick the source at runtime: the online database (with a network adapter), or a copy on the disc, the SD card, or the PC.
 
 # Download
 
@@ -72,9 +74,9 @@ To import and export save files, an SD card adapter (FAT formatted) is supported
 | **VMU saves** | VMUs plugged into the controllers (`/vmu/a1/`, `/vmu/a2/`, ...) |
 | **External saves** | `<sd/pc>:/DC/SAVEDATA/` (`*.dci`, `*.vmi` + `*.vms`) |
 | **VMU images** | full VMU dumps are saved to `<sd/pc>:/DC/VMU/` (`*.bin`) |
-| **Saves DB** | `/cd/SAVEDB/DC/` on the disc; `<sd/pc>:/SAVEDB/DC/` are used when the disc has none |
+| **Saves DB** | online, or `APOLLO/DC/` on the disc (`/cd/`), SD card (`/sd/`), or PC (`/pc/`) |
 | **App data** | save patches and the VMU file name catalog, in `/cd/APOLLO/DATA/` on the disc |
-| **Settings** | `APOLLO__OPTS` file, on the VMU it was loaded from (or the first VMU found) |
+| **Settings** | `APOLLOCONFIG` file, on the VMU it was loaded from (or the first VMU found) |
 
 # Usage
 
@@ -87,14 +89,20 @@ Using the application is simple and straight-forward:
  - Press <kbd>START</kbd> to select a save for the bulk operations (`Bulk Save Management`).
  - Press <kbd>LEFT</kbd>/<kbd>RIGHT</kbd> to move 5 items up or down, or the <kbd>L</kbd>/<kbd>R</kbd> triggers to move 25.
 
-When more than one VMU is plugged in, the app asks which one to open.
+When more than one VMU is plugged in, the app asks which one to open. The list is closed when you go back to the main menu, so you can pick another VMU each time you open it.
 
 # Saves Database
 
-The application also provides direct access to the [Apollo saves database](https://github.com/bucanero/apollo-saves) of save-game files for Dreamcast games, stored on the disc image.
+The application also provides direct access to the [Apollo saves database](https://github.com/bucanero/apollo-saves) of save-game files for Dreamcast games.
 These usually offer additional features such as completed games that can save you many hours of playing.
 
-To use a newer copy of the database without burning a new disc, copy the `DC/` folder of the [apollo-saves](https://github.com/bucanero/apollo-saves) repository to `SAVEDB/DC/` on your SD card.
+The database can be read from:
+- **Online:** downloaded from the apollo-saves repository, when a network adapter (Broadband Adapter or LAN Adapter) gets an IP address.
+- **Disc:** the copy included on the disc image (`/cd/APOLLO/DC/`).
+- **SD card:** copy the `DC/` folder of the [apollo-saves](https://github.com/bucanero/apollo-saves) repository to `APOLLO/DC/` on your SD card, to use a newer copy without burning a new disc.
+- **PC:** `APOLLO/DC/` on the PC, when running from `dcload`.
+
+When more than one source is available, the app asks which one to use. To switch sources, press ![X button](./data/footer_ico_x.png) to reload the list.
 
 The Saves DB project aims to [add more save-games](https://github.com/bucanero/apollo-saves/issues/new/choose) shared by the community.
 
