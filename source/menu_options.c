@@ -9,7 +9,7 @@
 
 static void _draw_OptionsMenu(u8 alpha)
 {
-	int c, ind = 0, y_off = 60;
+	int c, ind = 0, y_off = 83;
 	char *option_name;
 
     SetFontSize(APP_FONT_SIZE_SELECTION);
