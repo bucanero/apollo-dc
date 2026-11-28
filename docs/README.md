@@ -20,6 +20,7 @@ This homebrew app allows you to manage, back up, patch, and import save-game fil
 * **Standalone:** no computer required, everything happens on the Dreamcast.
 * **Self-booting disc:** the app, the save patches and the Saves DB on a single `.cdi` image.
 * **Settings on the VMU:** your settings are kept in a small `APOLLOCONFIG` file (2 blocks), found on any VMU at startup.
+* **Multi-language:** the app follows the Dreamcast's system language (English, Japanese, German, French, Spanish, Italian).
 
 ## VMU Save Management
 
@@ -75,7 +76,7 @@ To import and export save files, an SD card adapter (FAT formatted) is supported
 | **External saves** | `<sd/pc>:/DC/SAVEDATA/` (`*.dci`, `*.vmi` + `*.vms`) |
 | **VMU images** | full VMU dumps are saved to `<sd/pc>:/DC/VMU/` (`*.bin`) |
 | **Saves DB** | online, or `APOLLO/DC/` on the disc (`/cd/`), SD card (`/sd/`), or PC (`/pc/`) |
-| **App data** | save patches and the VMU file name catalog, in `/cd/APOLLO/DATA/` on the disc |
+| **App data** | save patches, the VMU file name catalog, and the translations (`lang_*.po`), in `/cd/APOLLO/DATA/` on the disc |
 | **Settings** | `APOLLOCONFIG` file, on the VMU it was loaded from (or the first VMU found) |
 
 # Usage
@@ -105,6 +106,22 @@ The database can be read from:
 When more than one source is available, the app asks which one to use. To switch sources, press ![X button](https://github.com/bucanero/apollo-dc/raw/main/data/footer_ico_x.png) to reload the list.
 
 The Saves DB project aims to [add more save-games](https://github.com/bucanero/apollo-saves/issues/new/choose) shared by the community.
+
+# Localization
+
+The app uses the language set in the Dreamcast's system settings (BIOS): English, Japanese (日本語), German (Deutsch), French (Français), Spanish (Español), or Italian (Italiano). There's no language option in the app itself; English is used when no translation is found.
+
+Translations are loaded from `/cd/APOLLO/DATA/lang_<code>.po` on the disc (`ja`, `de`, `fr`, `es`, `it`).
+
+## Translating
+
+The translation files are standard gettext `.po` files, and can be edited with any text editor or with [Poedit](https://poedit.net/):
+
+- [`docs/translate.po`](https://github.com/bucanero/apollo-dc/blob/main/docs/translate.po) is the template, with every text of the app.
+- [`data/langs/`](https://github.com/bucanero/apollo-dc/tree/main/data/langs) has the current translations (`lang_ja.po`, `lang_de.po`, `lang_fr.po`, `lang_es.po`, `lang_it.po`).
+
+When translating, keep the `%s`/`%d` placeholders in the same order, and don't add line breaks (`\n`): multi-line messages are split into separate texts.
+Japanese text is drawn with the Dreamcast BIOS font, so kanji and kana outside its Shift-JIS character set won't show.
 
 # FAQs
 
@@ -140,6 +157,7 @@ You need to have installed:
 - [SDL2](https://github.com/GPF/SDL/tree/dreamcastSDL2) for Dreamcast (`dreamcastSDL2` branch)
 - [Apollo](https://github.com/bucanero/apollo-lib) library
 - [dbglogger](https://github.com/bucanero/dbglogger) library
+- [mini18n](https://github.com/bucanero/mini18n) library (localization)
 - [mkdcdisc](https://gitlab.com/simulant/mkdcdisc), to build the disc image
 
 > [!TIP]
