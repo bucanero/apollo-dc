@@ -126,7 +126,7 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 
 	// no progress bar inside another loading screen (e.g. "Loading saves...")
 	if (show_progress)
-		show_progress = init_progress_bar(_("Downloading..."));
+		show_progress = init_progress_bar("Downloading...");
 
 	if (show_progress)
 	{

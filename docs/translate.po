@@ -126,10 +126,6 @@ msgstr ""
 msgid "Error! Couldn't export save:"
 msgstr ""
 
-#: exec_cmd.c:672
-msgid "Exporting saves..."
-msgstr ""
-
 #: exec_cmd.c:686
 msgid "Saves exported to:"
 msgstr ""
@@ -150,10 +146,6 @@ msgstr ""
 msgid "Error! Couldn't import save to:"
 msgstr ""
 
-#: exec_cmd.c:757
-msgid "Copying saves..."
-msgstr ""
-
 #: exec_cmd.c:783 exec_cmd.c:785
 msgid "Saves copied to:"
 msgstr ""
@@ -162,16 +154,8 @@ msgstr ""
 msgid "skipped: already on the target VMU"
 msgstr ""
 
-#: exec_cmd.c:790
-msgid "Reading VMU blocks..."
-msgstr ""
-
 #: exec_cmd.c:811
 msgid "Error! Not enough memory to dump the VMU"
-msgstr ""
-
-#: exec_cmd.c:815
-msgid "Dumping VMU image..."
 msgstr ""
 
 #: exec_cmd.c:821
@@ -316,10 +300,6 @@ msgstr ""
 
 #: http.c:34
 msgid "Connecting to the network..."
-msgstr ""
-
-#: http.c:120
-msgid "Downloading..."
 msgstr ""
 
 #: main.c:157 main.c:162 main.c:167 main.c:173 main.c:177
@@ -693,10 +673,6 @@ msgstr ""
 
 #: vmu_dev.c:65
 msgid "VMU %c%d - %d blocks free"
-msgstr ""
-
-#: zip_util.c:153
-msgid "Extracting files..."
 msgstr ""
 
 #: settings.c:221

@@ -127,10 +127,6 @@ msgstr "正常にエクスポートされました:"
 msgid "Error! Couldn't export save:"
 msgstr "エラー!セーブデータをエクスポートできませんでした:"
 
-#: exec_cmd.c:672
-msgid "Exporting saves..."
-msgstr "セーブデータをエクスポート中..."
-
 #: exec_cmd.c:686
 msgid "Saves exported to:"
 msgstr "セーブデータのエクスポート先:"
@@ -151,10 +147,6 @@ msgstr "セーブデータをインポートしました:"
 msgid "Error! Couldn't import save to:"
 msgstr "エラー!セーブデータをインポートできませんでした:"
 
-#: exec_cmd.c:757
-msgid "Copying saves..."
-msgstr "セーブデータをコピー中..."
-
 #: exec_cmd.c:783 exec_cmd.c:785
 msgid "Saves copied to:"
 msgstr "セーブデータのコピー先:"
@@ -163,17 +155,9 @@ msgstr "セーブデータのコピー先:"
 msgid "skipped: already on the target VMU"
 msgstr "件スキップ:コピー先のVMUに既に存在します"
 
-#: exec_cmd.c:790
-msgid "Reading VMU blocks..."
-msgstr "VMUのブロックを読み込み中..."
-
 #: exec_cmd.c:811
 msgid "Error! Not enough memory to dump the VMU"
 msgstr "エラー!VMUをダンプするためのメモリが足りません"
-
-#: exec_cmd.c:815
-msgid "Dumping VMU image..."
-msgstr "VMUイメージをダンプ中..."
 
 #: exec_cmd.c:821
 msgid "(was it removed?)"
@@ -318,10 +302,6 @@ msgstr "エラー!ファイルをダウンロードできませんでした"
 #: http.c:34
 msgid "Connecting to the network..."
 msgstr "ネットワークに接続中..."
-
-#: http.c:120
-msgid "Downloading..."
-msgstr "ダウンロード中..."
 
 #: main.c:157 main.c:162 main.c:167 main.c:173 main.c:177
 msgid "Back"
@@ -695,10 +675,6 @@ msgstr "エラー!設定を保存できませんでした:"
 #: vmu_dev.c:65
 msgid "VMU %c%d - %d blocks free"
 msgstr "VMU %c%d - 空き %d ブロック"
-
-#: zip_util.c:153
-msgid "Extracting files..."
-msgstr "ファイルを抽出中..."
 
 #: settings.c:221
 msgid "(you have v%s)"

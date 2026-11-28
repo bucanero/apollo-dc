@@ -127,10 +127,6 @@ msgstr "Partida exportada exitosamente a:"
 msgid "Error! Couldn't export save:"
 msgstr "¡Error! No se pudo exportar la partida:"
 
-#: exec_cmd.c:672
-msgid "Exporting saves..."
-msgstr "Exportando partidas..."
-
 #: exec_cmd.c:686
 msgid "Saves exported to:"
 msgstr "Partidas exportadas a:"
@@ -151,10 +147,6 @@ msgstr "Partida importada exitosamente a:"
 msgid "Error! Couldn't import save to:"
 msgstr "¡Error! No se pudo importar la partida a:"
 
-#: exec_cmd.c:757
-msgid "Copying saves..."
-msgstr "Copiando partidas..."
-
 #: exec_cmd.c:783 exec_cmd.c:785
 msgid "Saves copied to:"
 msgstr "Partidas copiadas a:"
@@ -163,17 +155,9 @@ msgstr "Partidas copiadas a:"
 msgid "skipped: already on the target VMU"
 msgstr "omitidas: ya están en la VMU de destino"
 
-#: exec_cmd.c:790
-msgid "Reading VMU blocks..."
-msgstr "Leyendo bloques de la VMU..."
-
 #: exec_cmd.c:811
 msgid "Error! Not enough memory to dump the VMU"
 msgstr "¡Error! No hay suficiente memoria para volcar la VMU"
-
-#: exec_cmd.c:815
-msgid "Dumping VMU image..."
-msgstr "Volcando imagen de VMU..."
 
 #: exec_cmd.c:821
 msgid "(was it removed?)"
@@ -318,10 +302,6 @@ msgstr "¡Error! No se pudo descargar el archivo"
 #: http.c:34
 msgid "Connecting to the network..."
 msgstr "Conectando a la red..."
-
-#: http.c:120
-msgid "Downloading..."
-msgstr "Descargando..."
 
 #: main.c:157 main.c:162 main.c:167 main.c:173 main.c:177
 msgid "Back"
@@ -695,10 +675,6 @@ msgstr "¡Error! No se pudo guardar la configuración en:"
 #: vmu_dev.c:65
 msgid "VMU %c%d - %d blocks free"
 msgstr "VMU %c%d - %d bloques libres"
-
-#: zip_util.c:153
-msgid "Extracting files..."
-msgstr "Extrayendo archivos..."
 
 #: settings.c:221
 msgid "(you have v%s)"

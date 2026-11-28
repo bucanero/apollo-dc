@@ -659,7 +659,7 @@ static void exportAllVmuSaves(const save_entry_t* save, int dev, int all)
 	if (!check_export_dir(out_dir))
 		return;
 
-	init_progress_bar(_("Exporting saves..."));
+	init_progress_bar("Exporting saves...");
 
 	for (node = list_head(list); (item = list_get(node)); node = list_next(node))
 	{
@@ -744,7 +744,7 @@ static void copyAllSaves(const save_entry_t* save, const char* dst, int all)
 	uint64_t progress = 0;
 	list_t *list = ((void**)save->dir_name)[0];
 
-	init_progress_bar(_("Copying saves..."));
+	init_progress_bar("Copying saves...");
 
 	for (node = list_head(list); (item = list_get(node)); node = list_next(node))
 	{
@@ -777,7 +777,7 @@ static void copyAllSaves(const save_entry_t* save, const char* dst, int all)
 
 static void dump_progress(int done, int total)
 {
-	update_progress_bar(done, total, _("Reading VMU blocks..."));
+	update_progress_bar(done, total, "Reading VMU blocks...");
 }
 
 // Raw 128 KB image of the whole VMU, every block below the filesystem: a full backup
@@ -802,7 +802,7 @@ static void dumpVmuImage(const save_entry_t* save, int dev)
 		return;
 	}
 
-	init_progress_bar(_("Dumping VMU image..."));
+	init_progress_bar("Dumping VMU image...");
 	ok = vmudev_dump(save->path, image, &dump_progress);
 	end_progress_bar();
 

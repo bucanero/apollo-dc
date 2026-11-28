@@ -127,10 +127,6 @@ msgstr "Spielstand erfolgreich exportiert nach:"
 msgid "Error! Couldn't export save:"
 msgstr "Fehler! Spielstand konnte nicht exportiert werden:"
 
-#: exec_cmd.c:672
-msgid "Exporting saves..."
-msgstr "Exportiere Spielstände..."
-
 #: exec_cmd.c:686
 msgid "Saves exported to:"
 msgstr "Spielstände exportiert nach:"
@@ -151,10 +147,6 @@ msgstr "Spielstand erfolgreich importiert nach:"
 msgid "Error! Couldn't import save to:"
 msgstr "Fehler! Spielstand konnte nicht importiert werden nach:"
 
-#: exec_cmd.c:757
-msgid "Copying saves..."
-msgstr "Kopiere Spielstände..."
-
 #: exec_cmd.c:783 exec_cmd.c:785
 msgid "Saves copied to:"
 msgstr "Spielstände kopiert nach:"
@@ -163,17 +155,9 @@ msgstr "Spielstände kopiert nach:"
 msgid "skipped: already on the target VMU"
 msgstr "übersprungen: bereits auf der Ziel-VMU"
 
-#: exec_cmd.c:790
-msgid "Reading VMU blocks..."
-msgstr "Lese VMU-Blöcke..."
-
 #: exec_cmd.c:811
 msgid "Error! Not enough memory to dump the VMU"
 msgstr "Fehler! Nicht genug Speicher, um die VMU auszulesen"
-
-#: exec_cmd.c:815
-msgid "Dumping VMU image..."
-msgstr "Lese VMU-Abbild aus..."
 
 #: exec_cmd.c:821
 msgid "(was it removed?)"
@@ -318,10 +302,6 @@ msgstr "Fehler! Datei konnte nicht heruntergeladen werden"
 #: http.c:34
 msgid "Connecting to the network..."
 msgstr "Verbinde mit dem Netzwerk..."
-
-#: http.c:120
-msgid "Downloading..."
-msgstr "Herunterladen..."
 
 #: main.c:157 main.c:162 main.c:167 main.c:173 main.c:177
 msgid "Back"
@@ -695,10 +675,6 @@ msgstr "Fehler! Einstellungen konnten nicht gespeichert werden auf:"
 #: vmu_dev.c:65
 msgid "VMU %c%d - %d blocks free"
 msgstr "VMU %c%d - %d Blöcke frei"
-
-#: zip_util.c:153
-msgid "Extracting files..."
-msgstr "Extrahiere Dateien..."
 
 #: settings.c:221
 msgid "(you have v%s)"

@@ -127,10 +127,6 @@ msgstr "Salvataggio esportato con successo in:"
 msgid "Error! Couldn't export save:"
 msgstr "Errore! Impossibile esportare il salvataggio:"
 
-#: exec_cmd.c:672
-msgid "Exporting saves..."
-msgstr "Esportazione dei salvataggi in corso..."
-
 #: exec_cmd.c:686
 msgid "Saves exported to:"
 msgstr "Salvataggi esportati in:"
@@ -151,10 +147,6 @@ msgstr "Salvataggio importato con successo in:"
 msgid "Error! Couldn't import save to:"
 msgstr "Errore! Impossibile importare il salvataggio in:"
 
-#: exec_cmd.c:757
-msgid "Copying saves..."
-msgstr "Copia dei salvataggi in corso..."
-
 #: exec_cmd.c:783 exec_cmd.c:785
 msgid "Saves copied to:"
 msgstr "Salvataggi copiati in:"
@@ -163,17 +155,9 @@ msgstr "Salvataggi copiati in:"
 msgid "skipped: already on the target VMU"
 msgstr "saltati: già presenti sulla VMU di destinazione"
 
-#: exec_cmd.c:790
-msgid "Reading VMU blocks..."
-msgstr "Lettura dei blocchi della VMU..."
-
 #: exec_cmd.c:811
 msgid "Error! Not enough memory to dump the VMU"
 msgstr "Errore! Memoria insufficiente per copiare la VMU"
-
-#: exec_cmd.c:815
-msgid "Dumping VMU image..."
-msgstr "Copia dell'immagine della VMU in corso..."
 
 #: exec_cmd.c:821
 msgid "(was it removed?)"
@@ -318,10 +302,6 @@ msgstr "Errore! Impossibile scaricare il file"
 #: http.c:34
 msgid "Connecting to the network..."
 msgstr "Connessione alla rete in corso..."
-
-#: http.c:120
-msgid "Downloading..."
-msgstr "Download in corso..."
 
 #: main.c:157 main.c:162 main.c:167 main.c:173 main.c:177
 msgid "Back"
@@ -695,10 +675,6 @@ msgstr "Errore! Impossibile salvare le impostazioni su:"
 #: vmu_dev.c:65
 msgid "VMU %c%d - %d blocks free"
 msgstr "VMU %c%d - %d blocchi liberi"
-
-#: zip_util.c:153
-msgid "Extracting files..."
-msgstr "Estrazione file in corso..."
 
 #: settings.c:221
 msgid "(you have v%s)"
