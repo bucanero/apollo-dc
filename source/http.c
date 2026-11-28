@@ -32,7 +32,7 @@ int network_up(void)
 		return (net_state > 0);
 
 	net_state = -1;
-	init_loading_screen(_("Connecting to the network..."));
+	init_loading_screen("Connecting to the network...");
 
 	eth_init();
 	if (net_init(0) < 0)

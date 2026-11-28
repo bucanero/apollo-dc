@@ -67,10 +67,6 @@ msgstr "Tous les fichiers extraits vers :"
 msgid "Error: %s couldn't be extracted"
 msgstr "Erreur : %s n'a pas pu être extrait"
 
-#: exec_cmd.c:377
-msgid "Applying changes..."
-msgstr "Application des modifications..."
-
 #: exec_cmd.c:486 saves.c:709
 msgid "Add copy protection (lock save)"
 msgstr "Ajouter la protection contre la copie (verrouiller)"
@@ -99,10 +95,6 @@ msgstr "L'écraser ?"
 msgid "The save already exists:"
 msgstr "La sauvegarde existe déjà :"
 
-#: exec_cmd.c:553
-msgid "Copying save game..."
-msgstr "Copie de la sauvegarde..."
-
 #: exec_cmd.c:558
 msgid "Save successfully copied to:"
 msgstr "Sauvegarde copiée avec succès vers :"
@@ -114,10 +106,6 @@ msgstr "(pas assez de blocs libres ?)"
 #: exec_cmd.c:560
 msgid "Error! Couldn't copy save to:"
 msgstr "Erreur ! Impossible de copier la sauvegarde vers :"
-
-#: exec_cmd.c:648
-msgid "Exporting save game..."
-msgstr "Exportation de la sauvegarde..."
 
 #: exec_cmd.c:654
 msgid "Save successfully exported to:"
@@ -134,10 +122,6 @@ msgstr "Sauvegardes exportées vers :"
 #: exec_cmd.c:724
 msgid "Error! Not a valid Dreamcast save:"
 msgstr "Erreur ! Sauvegarde Dreamcast non valide :"
-
-#: exec_cmd.c:735
-msgid "Importing save game..."
-msgstr "Importation de la sauvegarde..."
 
 #: exec_cmd.c:740
 msgid "Save successfully imported to:"
@@ -167,10 +151,6 @@ msgstr "(a-t-elle été retirée ?)"
 msgid "Error! Couldn't read VMU"
 msgstr "Erreur ! Impossible de lire la VMU"
 
-#: exec_cmd.c:834
-msgid "Saving VMU image..."
-msgstr "Enregistrement de l'image de la VMU..."
-
 #: exec_cmd.c:840
 msgid "Error! Couldn't write the VMU image:"
 msgstr "Erreur ! Impossible d'écrire l'image de la VMU :"
@@ -195,10 +175,6 @@ msgstr "Supprimer cette sauvegarde ?"
 msgid "This can't be undone!"
 msgstr "Cette action est irréversible !"
 
-#: exec_cmd.c:933 exec_cmd.c:1020
-msgid "Deleting save..."
-msgstr "Suppression de la sauvegarde..."
-
 #: exec_cmd.c:939
 msgid "Save successfully deleted:"
 msgstr "Sauvegarde supprimée avec succès :"
@@ -214,10 +190,6 @@ msgstr "Erreur ! Impossible de lire la sauvegarde :"
 #: exec_cmd.c:1049
 msgid "Error! VMU mini-games can't be compressed:"
 msgstr "Erreur ! Les mini-jeux VMU ne peuvent pas être compressés :"
-
-#: exec_cmd.c:1053
-msgid "Compressing save..."
-msgstr "Compression de la sauvegarde..."
 
 #: exec_cmd.c:1060
 msgid "Error! Couldn't compress save:"
@@ -251,10 +223,6 @@ msgstr "libres"
 msgid "needed"
 msgstr "nécessaires"
 
-#: exec_cmd.c:1086
-msgid "Writing VMZip save..."
-msgstr "Écriture de la sauvegarde VMZip..."
-
 #: exec_cmd.c:1093 exec_cmd.c:1154
 msgid "Error! Couldn't write %s to %s"
 msgstr "Erreur ! Impossible d'écrire %s sur %s"
@@ -267,17 +235,9 @@ msgstr "Sauvegarde compressée vers :"
 msgid "Delete the original save?"
 msgstr "Supprimer la sauvegarde d'origine ?"
 
-#: exec_cmd.c:1121
-msgid "Decompressing save..."
-msgstr "Décompression de la sauvegarde..."
-
 #: exec_cmd.c:1128
 msgid "Error! Not a valid VMZip save:"
 msgstr "Erreur ! Sauvegarde VMZip non valide :"
-
-#: exec_cmd.c:1147
-msgid "Writing save..."
-msgstr "Écriture de la sauvegarde..."
 
 #: exec_cmd.c:1159
 msgid "Save decompressed to:"
@@ -298,10 +258,6 @@ msgstr "Fichier téléchargé avec succès vers :"
 #: exec_cmd.c:1177
 msgid "Error! File couldn't be downloaded"
 msgstr "Erreur ! Le fichier n'a pas pu être téléchargé"
-
-#: http.c:34
-msgid "Connecting to the network..."
-msgstr "Connexion au réseau..."
 
 #: main.c:157 main.c:162 main.c:167 main.c:173 main.c:177
 msgid "Back"
@@ -394,10 +350,6 @@ msgstr "Outils"
 #: menu_hex.c:51 menu_hex.c:71
 msgid "Hex Editor"
 msgstr "Éditeur hexadécimal"
-
-#: menu_main.c:70
-msgid "Loading saves..."
-msgstr "Chargement des sauvegardes..."
 
 #: menu_main.c:82
 msgid "No save-games found"
@@ -687,10 +639,6 @@ msgstr "Un Broadband Adapter ou un LAN Adapter est nécessaire"
 #: settings.c:52
 msgid "Check for Updates"
 msgstr "Rechercher des mises à jour"
-
-#: settings.c:183
-msgid "Checking for updates..."
-msgstr "Recherche de mises à jour..."
 
 #: main.c:417
 msgid "Connect a network adapter, or put"

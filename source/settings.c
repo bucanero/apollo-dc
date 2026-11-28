@@ -180,7 +180,7 @@ void check_app_version(int verbose)
 
 	LOG("checking latest Apollo version at %s", APOLLO_UPDATE_URL);
 
-	init_loading_screen(_("Checking for updates..."));
+	init_loading_screen("Checking for updates...");
 	ret = http_download(APOLLO_UPDATE_URL, NULL, APOLLO_LOCAL_CACHE "ver.check", 0);
 	stop_loading_screen();
 

@@ -67,10 +67,6 @@ msgstr "Todos los archivos extraídos a:"
 msgid "Error: %s couldn't be extracted"
 msgstr "Error: %s no pudo ser extraído"
 
-#: exec_cmd.c:377
-msgid "Applying changes..."
-msgstr "Aplicando cambios..."
-
 #: exec_cmd.c:486 saves.c:709
 msgid "Add copy protection (lock save)"
 msgstr "Agregar protección de copia (bloquear partida)"
@@ -99,10 +95,6 @@ msgstr "¿Sobrescribirla?"
 msgid "The save already exists:"
 msgstr "La partida ya existe:"
 
-#: exec_cmd.c:553
-msgid "Copying save game..."
-msgstr "Copiando partida guardada..."
-
 #: exec_cmd.c:558
 msgid "Save successfully copied to:"
 msgstr "Partida copiada exitosamente a:"
@@ -114,10 +106,6 @@ msgstr "(¿no hay suficientes bloques libres?)"
 #: exec_cmd.c:560
 msgid "Error! Couldn't copy save to:"
 msgstr "¡Error! No se pudo copiar la partida a:"
-
-#: exec_cmd.c:648
-msgid "Exporting save game..."
-msgstr "Exportando partida guardada..."
 
 #: exec_cmd.c:654
 msgid "Save successfully exported to:"
@@ -134,10 +122,6 @@ msgstr "Partidas exportadas a:"
 #: exec_cmd.c:724
 msgid "Error! Not a valid Dreamcast save:"
 msgstr "¡Error! No es una partida de Dreamcast válida:"
-
-#: exec_cmd.c:735
-msgid "Importing save game..."
-msgstr "Importando partida guardada..."
 
 #: exec_cmd.c:740
 msgid "Save successfully imported to:"
@@ -167,10 +151,6 @@ msgstr "(¿fue retirada?)"
 msgid "Error! Couldn't read VMU"
 msgstr "¡Error! No se pudo leer la VMU"
 
-#: exec_cmd.c:834
-msgid "Saving VMU image..."
-msgstr "Guardando imagen de VMU..."
-
 #: exec_cmd.c:840
 msgid "Error! Couldn't write the VMU image:"
 msgstr "¡Error! No se pudo escribir la imagen de VMU:"
@@ -195,10 +175,6 @@ msgstr "¿Eliminar esta partida?"
 msgid "This can't be undone!"
 msgstr "¡Esta acción no se puede deshacer!"
 
-#: exec_cmd.c:933 exec_cmd.c:1020
-msgid "Deleting save..."
-msgstr "Eliminando partida..."
-
 #: exec_cmd.c:939
 msgid "Save successfully deleted:"
 msgstr "Partida eliminada exitosamente:"
@@ -214,10 +190,6 @@ msgstr "¡Error! No se pudo leer la partida:"
 #: exec_cmd.c:1049
 msgid "Error! VMU mini-games can't be compressed:"
 msgstr "¡Error! Los minijuegos de VMU no se pueden comprimir:"
-
-#: exec_cmd.c:1053
-msgid "Compressing save..."
-msgstr "Comprimiendo partida..."
 
 #: exec_cmd.c:1060
 msgid "Error! Couldn't compress save:"
@@ -251,10 +223,6 @@ msgstr "libres"
 msgid "needed"
 msgstr "necesarios"
 
-#: exec_cmd.c:1086
-msgid "Writing VMZip save..."
-msgstr "Escribiendo partida VMZip..."
-
 #: exec_cmd.c:1093 exec_cmd.c:1154
 msgid "Error! Couldn't write %s to %s"
 msgstr "¡Error! No se pudo escribir %s en %s"
@@ -267,17 +235,9 @@ msgstr "Partida comprimida en:"
 msgid "Delete the original save?"
 msgstr "¿Eliminar la partida original?"
 
-#: exec_cmd.c:1121
-msgid "Decompressing save..."
-msgstr "Descomprimiendo partida..."
-
 #: exec_cmd.c:1128
 msgid "Error! Not a valid VMZip save:"
 msgstr "¡Error! No es una partida VMZip válida:"
-
-#: exec_cmd.c:1147
-msgid "Writing save..."
-msgstr "Escribiendo partida..."
 
 #: exec_cmd.c:1159
 msgid "Save decompressed to:"
@@ -298,10 +258,6 @@ msgstr "Archivo descargado exitosamente a:"
 #: exec_cmd.c:1177
 msgid "Error! File couldn't be downloaded"
 msgstr "¡Error! No se pudo descargar el archivo"
-
-#: http.c:34
-msgid "Connecting to the network..."
-msgstr "Conectando a la red..."
 
 #: main.c:157 main.c:162 main.c:167 main.c:173 main.c:177
 msgid "Back"
@@ -394,10 +350,6 @@ msgstr "Herramientas"
 #: menu_hex.c:51 menu_hex.c:71
 msgid "Hex Editor"
 msgstr "Editor Hexadecimal"
-
-#: menu_main.c:70
-msgid "Loading saves..."
-msgstr "Cargando partidas..."
 
 #: menu_main.c:82
 msgid "No save-games found"
@@ -687,10 +639,6 @@ msgstr "Se necesita un Broadband Adapter o LAN Adapter"
 #: settings.c:52
 msgid "Check for Updates"
 msgstr "Buscar Actualizaciones"
-
-#: settings.c:183
-msgid "Checking for updates..."
-msgstr "Buscando actualizaciones..."
 
 #: main.c:417
 msgid "Connect a network adapter, or put"

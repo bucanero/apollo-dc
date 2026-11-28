@@ -67,10 +67,6 @@ msgstr "Tutti i file estratti in:"
 msgid "Error: %s couldn't be extracted"
 msgstr "Errore: impossibile estrarre %s"
 
-#: exec_cmd.c:377
-msgid "Applying changes..."
-msgstr "Applicazione delle modifiche in corso..."
-
 #: exec_cmd.c:486 saves.c:709
 msgid "Add copy protection (lock save)"
 msgstr "Aggiungi protezione dalla copia (blocca salvataggio)"
@@ -99,10 +95,6 @@ msgstr "Sovrascriverlo?"
 msgid "The save already exists:"
 msgstr "Il salvataggio esiste già:"
 
-#: exec_cmd.c:553
-msgid "Copying save game..."
-msgstr "Copia del salvataggio in corso..."
-
 #: exec_cmd.c:558
 msgid "Save successfully copied to:"
 msgstr "Salvataggio copiato con successo in:"
@@ -114,10 +106,6 @@ msgstr "(blocchi liberi insufficienti?)"
 #: exec_cmd.c:560
 msgid "Error! Couldn't copy save to:"
 msgstr "Errore! Impossibile copiare il salvataggio in:"
-
-#: exec_cmd.c:648
-msgid "Exporting save game..."
-msgstr "Esportazione del salvataggio in corso..."
 
 #: exec_cmd.c:654
 msgid "Save successfully exported to:"
@@ -134,10 +122,6 @@ msgstr "Salvataggi esportati in:"
 #: exec_cmd.c:724
 msgid "Error! Not a valid Dreamcast save:"
 msgstr "Errore! Salvataggio Dreamcast non valido:"
-
-#: exec_cmd.c:735
-msgid "Importing save game..."
-msgstr "Importazione del salvataggio in corso..."
 
 #: exec_cmd.c:740
 msgid "Save successfully imported to:"
@@ -167,10 +151,6 @@ msgstr "(è stata rimossa?)"
 msgid "Error! Couldn't read VMU"
 msgstr "Errore! Impossibile leggere la VMU"
 
-#: exec_cmd.c:834
-msgid "Saving VMU image..."
-msgstr "Salvataggio dell'immagine della VMU..."
-
 #: exec_cmd.c:840
 msgid "Error! Couldn't write the VMU image:"
 msgstr "Errore! Impossibile scrivere l'immagine della VMU:"
@@ -195,10 +175,6 @@ msgstr "Eliminare questo salvataggio?"
 msgid "This can't be undone!"
 msgstr "Questa operazione non può essere annullata!"
 
-#: exec_cmd.c:933 exec_cmd.c:1020
-msgid "Deleting save..."
-msgstr "Eliminazione del salvataggio in corso..."
-
 #: exec_cmd.c:939
 msgid "Save successfully deleted:"
 msgstr "Salvataggio eliminato con successo:"
@@ -214,10 +190,6 @@ msgstr "Errore! Impossibile leggere il salvataggio:"
 #: exec_cmd.c:1049
 msgid "Error! VMU mini-games can't be compressed:"
 msgstr "Errore! I minigiochi della VMU non possono essere compressi:"
-
-#: exec_cmd.c:1053
-msgid "Compressing save..."
-msgstr "Compressione del salvataggio in corso..."
 
 #: exec_cmd.c:1060
 msgid "Error! Couldn't compress save:"
@@ -251,10 +223,6 @@ msgstr "liberi"
 msgid "needed"
 msgstr "necessari"
 
-#: exec_cmd.c:1086
-msgid "Writing VMZip save..."
-msgstr "Scrittura del salvataggio VMZip..."
-
 #: exec_cmd.c:1093 exec_cmd.c:1154
 msgid "Error! Couldn't write %s to %s"
 msgstr "Errore! Impossibile scrivere %s su %s"
@@ -267,17 +235,9 @@ msgstr "Salvataggio compresso in:"
 msgid "Delete the original save?"
 msgstr "Eliminare il salvataggio originale?"
 
-#: exec_cmd.c:1121
-msgid "Decompressing save..."
-msgstr "Decompressione del salvataggio in corso..."
-
 #: exec_cmd.c:1128
 msgid "Error! Not a valid VMZip save:"
 msgstr "Errore! Salvataggio VMZip non valido:"
-
-#: exec_cmd.c:1147
-msgid "Writing save..."
-msgstr "Scrittura del salvataggio..."
 
 #: exec_cmd.c:1159
 msgid "Save decompressed to:"
@@ -298,10 +258,6 @@ msgstr "File scaricato con successo in:"
 #: exec_cmd.c:1177
 msgid "Error! File couldn't be downloaded"
 msgstr "Errore! Impossibile scaricare il file"
-
-#: http.c:34
-msgid "Connecting to the network..."
-msgstr "Connessione alla rete in corso..."
 
 #: main.c:157 main.c:162 main.c:167 main.c:173 main.c:177
 msgid "Back"
@@ -394,10 +350,6 @@ msgstr "Strumenti"
 #: menu_hex.c:51 menu_hex.c:71
 msgid "Hex Editor"
 msgstr "Editor Esadecimale"
-
-#: menu_main.c:70
-msgid "Loading saves..."
-msgstr "Caricamento dei salvataggi..."
 
 #: menu_main.c:82
 msgid "No save-games found"
@@ -687,10 +639,6 @@ msgstr "Serve un Broadband Adapter o un LAN Adapter"
 #: settings.c:52
 msgid "Check for Updates"
 msgstr "Controlla Aggiornamenti"
-
-#: settings.c:183
-msgid "Checking for updates..."
-msgstr "Controllo aggiornamenti..."
 
 #: main.c:417
 msgid "Connect a network adapter, or put"

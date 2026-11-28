@@ -67,10 +67,6 @@ msgstr "すべてのファイルは以下に抽出されました:"
 msgid "Error: %s couldn't be extracted"
 msgstr "エラー:%sを抽出できませんでした"
 
-#: exec_cmd.c:377
-msgid "Applying changes..."
-msgstr "変更を適用中..."
-
 #: exec_cmd.c:486 saves.c:709
 msgid "Add copy protection (lock save)"
 msgstr "コピー防止を設定 (セーブデータをロック)"
@@ -99,10 +95,6 @@ msgstr "上書きしますか?"
 msgid "The save already exists:"
 msgstr "セーブデータは既に存在します:"
 
-#: exec_cmd.c:553
-msgid "Copying save game..."
-msgstr "セーブデータのコピー中..."
-
 #: exec_cmd.c:558
 msgid "Save successfully copied to:"
 msgstr "セーブデータをコピーしました:"
@@ -114,10 +106,6 @@ msgstr "(空きブロックが足りない可能性があります)"
 #: exec_cmd.c:560
 msgid "Error! Couldn't copy save to:"
 msgstr "エラー!セーブデータをコピーできませんでした:"
-
-#: exec_cmd.c:648
-msgid "Exporting save game..."
-msgstr "セーブデータをエクスポート中..."
 
 #: exec_cmd.c:654
 msgid "Save successfully exported to:"
@@ -134,10 +122,6 @@ msgstr "セーブデータのエクスポート先:"
 #: exec_cmd.c:724
 msgid "Error! Not a valid Dreamcast save:"
 msgstr "エラー!有効なドリームキャストのセーブデータではありません:"
-
-#: exec_cmd.c:735
-msgid "Importing save game..."
-msgstr "セーブデータをインポート中..."
 
 #: exec_cmd.c:740
 msgid "Save successfully imported to:"
@@ -167,10 +151,6 @@ msgstr "(取り外されましたか?)"
 msgid "Error! Couldn't read VMU"
 msgstr "エラー!VMUを読み込めませんでした"
 
-#: exec_cmd.c:834
-msgid "Saving VMU image..."
-msgstr "VMUイメージを保存中..."
-
 #: exec_cmd.c:840
 msgid "Error! Couldn't write the VMU image:"
 msgstr "エラー!VMUイメージを書き込めませんでした:"
@@ -195,10 +175,6 @@ msgstr "このセーブデータを削除しますか?"
 msgid "This can't be undone!"
 msgstr "元に戻すことはできません!"
 
-#: exec_cmd.c:933 exec_cmd.c:1020
-msgid "Deleting save..."
-msgstr "セーブデータを削除中..."
-
 #: exec_cmd.c:939
 msgid "Save successfully deleted:"
 msgstr "削除が正常に完了しました:"
@@ -214,10 +190,6 @@ msgstr "エラー!セーブデータを読み込めませんでした:"
 #: exec_cmd.c:1049
 msgid "Error! VMU mini-games can't be compressed:"
 msgstr "エラー!VMUのミニゲームは圧縮できません:"
-
-#: exec_cmd.c:1053
-msgid "Compressing save..."
-msgstr "セーブデータを圧縮中..."
 
 #: exec_cmd.c:1060
 msgid "Error! Couldn't compress save:"
@@ -251,10 +223,6 @@ msgstr "空き"
 msgid "needed"
 msgstr "必要"
 
-#: exec_cmd.c:1086
-msgid "Writing VMZip save..."
-msgstr "VMZipセーブデータを書き込み中..."
-
 #: exec_cmd.c:1093 exec_cmd.c:1154
 msgid "Error! Couldn't write %s to %s"
 msgstr "エラー!%sを%sに書き込めませんでした"
@@ -267,17 +235,9 @@ msgstr "セーブデータを圧縮しました:"
 msgid "Delete the original save?"
 msgstr "元のセーブデータを削除しますか?"
 
-#: exec_cmd.c:1121
-msgid "Decompressing save..."
-msgstr "セーブデータを展開中..."
-
 #: exec_cmd.c:1128
 msgid "Error! Not a valid VMZip save:"
 msgstr "エラー!有効なVMZipセーブデータではありません:"
-
-#: exec_cmd.c:1147
-msgid "Writing save..."
-msgstr "セーブデータを書き込み中..."
 
 #: exec_cmd.c:1159
 msgid "Save decompressed to:"
@@ -298,10 +258,6 @@ msgstr "ファイルのダウンロードに成功しました:"
 #: exec_cmd.c:1177
 msgid "Error! File couldn't be downloaded"
 msgstr "エラー!ファイルをダウンロードできませんでした"
-
-#: http.c:34
-msgid "Connecting to the network..."
-msgstr "ネットワークに接続中..."
 
 #: main.c:157 main.c:162 main.c:167 main.c:173 main.c:177
 msgid "Back"
@@ -394,10 +350,6 @@ msgstr "ツール"
 #: menu_hex.c:51 menu_hex.c:71
 msgid "Hex Editor"
 msgstr "Hexエディタ"
-
-#: menu_main.c:70
-msgid "Loading saves..."
-msgstr "セーブデータを読み込み中..."
 
 #: menu_main.c:82
 msgid "No save-games found"
@@ -687,10 +639,6 @@ msgstr "ブロードバンドアダプタかLANアダプタが必要です"
 #: settings.c:52
 msgid "Check for Updates"
 msgstr "アップデートを確認"
-
-#: settings.c:183
-msgid "Checking for updates..."
-msgstr "アップデートを確認中..."
 
 #: main.c:417
 msgid "Connect a network adapter, or put"

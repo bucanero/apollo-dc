@@ -364,7 +364,7 @@ static int apply_cheat_patches(const save_entry_t* entry)
 	list_node_t* node;
 	list_t* vmu_files = list_alloc();
 
-	init_loading_screen(_("Applying changes..."));
+	init_loading_screen("Applying changes...");
 
 	for (node = list_head(entry->codes); (code = list_get(node)); node = list_next(node))
 	{
@@ -540,7 +540,7 @@ static void copyVmuSave(const save_entry_t* save, const char* dst)
 		!show_dialog(DIALOG_TYPE_YESNO, "%s\n%s%s\n\n%s", _("The save already exists:"), dst, save->dir_name, _("Overwrite it?")))
 		return;
 
-	init_loading_screen(_("Copying save game..."));
+	init_loading_screen("Copying save game...");
 	int ret = _copy_vmu_save(save->path, save->dir_name, dst, 1);
 	stop_loading_screen();
 
@@ -635,7 +635,7 @@ static void exportVmuSave(const save_entry_t* save, int type, int dev)
 	if (!check_export_dir(out_dir))
 		return;
 
-	init_loading_screen(_("Exporting save game..."));
+	init_loading_screen("Exporting save game...");
 	int ret = _export_vmu_save(save->path, save->dir_name, type, out_dir);
 	sync_storage(out_dir);
 	stop_loading_screen();
@@ -722,7 +722,7 @@ static int importVmuSave(const char* file, const char* vmu_path)
 		!show_dialog(DIALOG_TYPE_YESNO, "%s\n%s%s\n\n%s", _("The save already exists:"), vmu_path, ent.filename, _("Overwrite it?")))
 		return 0;
 
-	init_loading_screen(_("Importing save game..."));
+	init_loading_screen("Importing save game...");
 	ret = _import_dc_save(file, vmu_path, 1);
 	stop_loading_screen();
 
@@ -821,7 +821,7 @@ static void dumpVmuImage(const save_entry_t* save, int dev)
 	snprintf(path, sizeof(path), "%sVMU_%c%c_%04d%02d%02d_%02d%02d%02d.BIN", out_dir, toupper(id[0]), id[1],
 		t.tm_year + 1900, t.tm_mon + 1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec);
 
-	init_loading_screen(_("Saving VMU image..."));
+	init_loading_screen("Saving VMU image...");
 	ok = (write_buffer(path, image, VMUDEV_IMAGE_SIZE) == SUCCESS);
 	sync_storage(path);
 	stop_loading_screen();
@@ -920,7 +920,7 @@ static int deleteSave(const save_entry_t* save)
 
 	if (save->type == FILE_TYPE_VMS)
 	{
-		init_loading_screen(_("Deleting save..."));
+		init_loading_screen("Deleting save...");
 		ret = vmu_save_delete(save);
 		stop_loading_screen();
 	}
@@ -1007,7 +1007,7 @@ static int vmzip_delete_source(const save_entry_t* save, const char* dst, const 
 		!show_dialog(DIALOG_TYPE_YESNO, "%s\n%s%s", question, save->path, save->dir_name))
 		return 0;
 
-	init_loading_screen(_("Deleting save..."));
+	init_loading_screen("Deleting save...");
 	ret = vmu_save_delete(save);
 	stop_loading_screen();
 
@@ -1040,7 +1040,7 @@ static int compressVmuSave(const save_entry_t* save, const char* dst)
 		return 0;
 	}
 
-	init_loading_screen(_("Compressing save..."));
+	init_loading_screen("Compressing save...");
 	ret = vmzip_pack(ent.filename, data, len, &zip, &zip_len);
 	stop_loading_screen();
 	free(data);
@@ -1073,7 +1073,7 @@ static int compressVmuSave(const save_entry_t* save, const char* dst)
 	}
 
 	vmzip_dirent(zip_name, zip_len, &ent.timestamp, raw);
-	init_loading_screen(_("Writing VMZip save..."));
+	init_loading_screen("Writing VMZip save...");
 	ret = vmucard_write(dst, raw, zip, zip_len);
 	stop_loading_screen();
 	free(zip);
@@ -1108,7 +1108,7 @@ static int decompressVmuSave(const save_entry_t* save, const char* dst)
 	}
 	vmu_dirent_decode(raw, &ent);
 
-	init_loading_screen(_("Decompressing save..."));
+	init_loading_screen("Decompressing save...");
 	ret = vmzip_unpack(data, len, name, &out, &out_len);
 	stop_loading_screen();
 	free(data);
@@ -1134,7 +1134,7 @@ static int decompressVmuSave(const save_entry_t* save, const char* dst)
 	}
 
 	vmzip_dirent(name, out_len, &ent.timestamp, raw);
-	init_loading_screen(_("Writing save..."));
+	init_loading_screen("Writing save...");
 	ret = vmucard_write(dst, raw, out, out_len);
 	stop_loading_screen();
 	free(out);
