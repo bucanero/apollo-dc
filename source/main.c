@@ -152,31 +152,31 @@ static const char* get_button_prompts(char* prompt)
 		case MENU_EXT_SAVES:
 		case MENU_VMU_SAVES:
 		case MENU_VMC_SAVES:
-			snprintf(prompt, 0xFF, "\x12 %s    \x13 %s    \x11 %s    \x10 %s", "Select", "Back", "Details", "Refresh");
+			snprintf(prompt, 0xFF, "%c %s    %c %s    %c %s    %c %s", CHAR_BTN_A, _("Select"), CHAR_BTN_B, _("Back"), CHAR_BTN_Y, _("Details"), CHAR_BTN_X, _("Refresh"));
 			break;
 
 		case MENU_ONLINE_DB:
 		case MENU_USER_BACKUP:
-			snprintf(prompt, 0xFF, "\x12 %s    \x13 %s    \x10 %s", "Select", "Back", "Refresh");
+			snprintf(prompt, 0xFF, "%c %s    %c %s    %c %s", CHAR_BTN_A, _("Select"), CHAR_BTN_B, _("Back"), CHAR_BTN_X, _("Refresh"));
 			break;
 
 		case MENU_SETTINGS:
 		case MENU_CODE_OPTIONS:
-			snprintf(prompt, 0xFF, "\x12 %s    \x13 %s", "Select", "Back");
+			snprintf(prompt, 0xFF, "%c %s    %c %s", CHAR_BTN_A, _("Select"), CHAR_BTN_B, _("Back"));
 			break;
 
 		case MENU_CREDITS:
 		case MENU_PATCH_VIEW:
 		case MENU_SAVE_DETAILS:
-			snprintf(prompt, 0xFF, "\x13 %s", "Back");
+			snprintf(prompt, 0xFF, "%c %s", CHAR_BTN_B, _("Back"));
 			break;
 
 		case MENU_PATCHES:
-			snprintf(prompt, 0xFF, "\x12 %s    \x11 %s    \x13 %s", "Select", "View Code", "Back");
+			snprintf(prompt, 0xFF, "%c %s    %c %s    %c %s", CHAR_BTN_A, _("Select"), CHAR_BTN_Y, _("View Code"), CHAR_BTN_B, _("Back"));
 			break;
 
 		case MENU_HEX_EDITOR:
-			snprintf(prompt, 0xFF, "\x12 %s    \x10 %s    \x13 %s", "Value Up", "Value Down", "Exit");
+			snprintf(prompt, 0xFF, "%c %s    %c %s    %c %s", CHAR_BTN_A, _("Value Up"), CHAR_BTN_X, _("Value Down"), CHAR_BTN_B, _("Exit"));
 			break;
 
 		case MENU_MAIN_SCREEN:
@@ -353,7 +353,7 @@ void update_hdd_path(char* path)
 
 	if (count <= 0)
 	{
-		show_message("No VMU detected!\n\nPlease insert a Visual Memory Unit\nin a controller slot");
+		show_message("%s\n\n%s", _("No VMU detected!"), _("Please insert a Visual Memory Unit in a controller slot"));
 		return;
 	}
 
@@ -367,7 +367,7 @@ void update_hdd_path(char* path)
 		vmu_opt[i] = vmu_names[i];
 	vmu_opt[count] = NULL;
 
-	if ((sel = show_multi_dialog(vmu_opt, "Select VMU")) < 0)
+	if ((sel = show_multi_dialog(vmu_opt, _("Select VMU"))) < 0)
 		return;
 
 	strcpy(path, vmu_paths[sel]);
@@ -386,7 +386,7 @@ void update_vmc_path(char* path)
 void update_db_path(char* path)
 {
 	const char* local[] = {"/cd/", USB_PATH, HOST_PATH};
-	const char* local_name[] = {"Disc (/cd/)", "SD card (/sd/)", "PC (/pc/)"};
+	const char* local_name[] = {_("Disc (/cd/)"), _("SD card (/sd/)"), _("PC (/pc/)")};
 	const char* opt[5];
 	const char* opt_path[4];
 	char check[128];
@@ -405,18 +405,18 @@ void update_db_path(char* path)
 	if (network_up())
 	{
 		opt_path[count] = NULL;
-		opt[count++] = "Online (apollo-saves)";
+		opt[count++] = _("Online (apollo-saves)");
 	}
 	opt[count] = NULL;
 
 	path[0] = 0;
 	if (!count)
 	{
-		show_message("No Saves DB available!\n\nConnect a network adapter, or put\nthe Saves DB on the disc or SD card");
+		show_message("%s\n\n%s\n%s", _("No Saves DB available!"), _("Connect a network adapter, or put"), _("the Saves DB on the disc or SD card"));
 		return;
 	}
 
-	sel = (count == 1) ? 0 : show_multi_dialog(opt, "Select Saves DB");
+	sel = (count == 1) ? 0 : show_multi_dialog(opt, _("Select Saves DB"));
 	if (sel < 0)
 		return;
 
@@ -458,6 +458,31 @@ static void terminate(void)
 	LOG("Exiting...");
 
 //	AHX_Quit();
+}
+
+// Load the translation for the BIOS language from the disc; English (the
+// source strings) needs no file, and a missing file falls back to English
+static void initLocalization(void)
+{
+	char path[256];
+	const char* lang = get_user_language();
+
+	LOG("BIOS language: %s", lang);
+	if (strcmp(lang, "en") != 0)
+	{
+		snprintf(path, sizeof(path), APOLLO_DATA_PATH "lang_%s.po", lang);
+		if (mini18n_set_locale(path) != SUCCESS)
+		{
+			LOG("Localization file not found: %s", path);
+			mini18n_close();
+		}
+	}
+
+	hdd_saves.title = (char*) _("VMU Saves");
+	usb_saves.title = (char*) _("External Saves");
+	vmc_saves.title = (char*) _("VMU Image");
+	online_saves.title = (char*) _("Saves Database");
+	user_backup.title = (char*) _("User Tools");
 }
 
 static int is_fat_partition(uint8_t type)
@@ -666,6 +691,8 @@ int main(int argc, char *argv[])
 		return (-1);
 	}
 	registerSpecialChars();
+	// before the menus: they translate their labels
+	initLocalization();
 	initMenuOptions();
 
 	// Load application settings
@@ -723,6 +750,7 @@ int main(int argc, char *argv[])
 	// Stop all SDL sub-systems
 	SDL_Quit();
 	http_end();
+	mini18n_close();
 	dcPadFinish();
 	terminate();
 

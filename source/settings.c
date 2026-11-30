@@ -19,54 +19,57 @@
 
 char *strcasestr(const char *, const char *);
 static const char* ext_src[MAX_USB_DEVICES+1] = {USB_PATH, HOST_PATH, "/cd/", NULL};
-static const char* sort_opt[] = {"Disabled", "by Name", "by Title ID", NULL};
+// _i18n() marks strings for translation where _() can't run (static data): initMenuOptions() translates them
+#define _i18n(str)              (str)
+
+static const char* sort_opt[] = {_i18n("Disabled"), _i18n("by Name"), _i18n("by Title ID"), NULL};
 
 menu_option_t menu_options[] = {
-	{ .name = "\nBackground Music", 
+	{ .name = _i18n("Background Music"), 
 		.options = NULL, 
 		.type = APP_OPTION_BOOL, 
 		.value = &apollo_config.music, 
 		.callback = music_callback 
 	},
-	{ .name = "Menu Animations", 
+	{ .name = _i18n("Menu Animations"), 
 		.options = NULL, 
 		.type = APP_OPTION_BOOL, 
 		.value = &apollo_config.doAni, 
 		.callback = ani_callback 
 	},
-	{ .name = "Sort Saves", 
+	{ .name = _i18n("Sort Saves"), 
 		.options = (char**) sort_opt,
 		.type = APP_OPTION_LIST,
 		.value = &apollo_config.doSort, 
 		.callback = sort_callback 
 	},
-	{ .name = "External Saves Source",
+	{ .name = _i18n("External Saves Source"),
 		.options = (char**) ext_src,
 		.type = APP_OPTION_LIST,
 		.value = &apollo_config.storage,
 		.callback = storage_callback
 	},
-	{ .name = "Check for Updates", 
+	{ .name = _i18n("Check for Updates"), 
 		.options = NULL, 
 		.type = APP_OPTION_CALL, 
 		.value = NULL, 
 		.callback = update_callback 
 	},
 /*
-	{ .name = "Update Application Data", 
+	{ .name = _i18n("Update Application Data"), 
 		.options = NULL, 
 		.type = APP_OPTION_CALL, 
 		.value = NULL, 
 		.callback = upd_appdata_callback 
 	},
 */
-	{ .name = "Clear Local Cache", 
+	{ .name = _i18n("Clear Local Cache"), 
 		.options = NULL, 
 		.type = APP_OPTION_CALL, 
 		.value = NULL, 
 		.callback = clearcache_callback 
 	},
-	{ .name = "Debug Log",
+	{ .name = _i18n("Debug Log"),
 		.options = NULL,
 		.type = APP_OPTION_BOOL,
 		.value = &apollo_config.dbglog,
@@ -104,7 +107,7 @@ void clearcache_callback(int sel)
 	LOG("Cleaning folder '%s'...", APOLLO_LOCAL_CACHE);
 	clean_directory(APOLLO_LOCAL_CACHE);
 
-	show_message("Local cache folder cleaned:\n" APOLLO_LOCAL_CACHE);
+	show_message("%s\n%s", _("Local cache folder cleaned:"), APOLLO_LOCAL_CACHE);
 }
 
 void upd_appdata_callback(int sel)
@@ -113,14 +116,14 @@ void upd_appdata_callback(int sel)
 
 	if (!http_download(ONLINE_PATCH_URL, "apollo-dc-update.zip", APOLLO_LOCAL_CACHE "appdata.zip", 1))
 	{
-		show_message("Error! Can't download data update pack!");
+		show_message(_("Error! Can't download data update pack!"));
 		return;
 	}
 
 	if ((i = extract_zip(APOLLO_LOCAL_CACHE "appdata.zip", APOLLO_DATA_PATH)) > 0)
-		show_message("Successfully updated %d data files!", i);
+		show_message(_("Successfully updated %d data files!"), i);
 	else
-		show_message("Error! Can't extract data update pack!");
+		show_message(_("Error! Can't extract data update pack!"));
 
 	unlink_secure(APOLLO_LOCAL_CACHE "appdata.zip");
 }
@@ -171,7 +174,7 @@ void check_app_version(int verbose)
 	if (!network_up())
 	{
 		if (verbose)
-			show_message("Error! No network connection\n\nA Broadband Adapter or LAN Adapter is needed\nto check for updates");
+			show_message("%s\n\n%s\n%s", _("Error! No network connection"), _("A Broadband Adapter or LAN Adapter is needed"), _("to check for updates"));
 		return;
 	}
 
@@ -185,7 +188,7 @@ void check_app_version(int verbose)
 	{
 		LOG("http request to %s failed", APOLLO_UPDATE_URL);
 		if (verbose)
-			show_message("Error! Couldn't check for updates");
+			show_message(_("Error! Couldn't check for updates"));
 		return;
 	}
 
@@ -203,16 +206,23 @@ void check_app_version(int verbose)
 	{
 		LOG("no release version found");
 		if (verbose)
-			show_message("Error! Couldn't check for updates");
+			show_message(_("Error! Couldn't check for updates"));
 		return;
 	}
 
 	LOG("latest version is %s (running v%s)", latest, APOLLO_VERSION);
 
 	if (latest_ver > local_ver)
-		show_message("New version available: %s\n(you have v%s)\n\nDownload it from:\n" APOLLO_RELEASES_URL, latest, APOLLO_VERSION);
+	{
+		char line1[96], line2[96];
+
+		// translated lines with a value each: built first, then shown together
+		snprintf(line1, sizeof(line1), _("New version available: %s"), latest);
+		snprintf(line2, sizeof(line2), _("(you have v%s)"), APOLLO_VERSION);
+		show_message("%s\n%s\n\n%s\n%s", line1, line2, _("Download it from:"), APOLLO_RELEASES_URL);
+	}
 	else if (verbose)
-		show_message("You have the latest version (v%s)", APOLLO_VERSION);
+		show_message(_("You have the latest version (v%s)"), APOLLO_VERSION);
 }
 
 // "Check for Updates": run the check now and report the result
@@ -260,7 +270,7 @@ void log_callback(int sel)
 
 	if (!apollo_config.dbglog)
 	{
-		show_message("Debug Logging Disabled");
+		show_message(_("Debug Logging Disabled"));
 		return;
 	}
 
@@ -268,11 +278,11 @@ void log_callback(int sel)
 	{
 		apollo_config.dbglog = 0;
 		dbglogger_init_mode(TTY_LOGGER, NULL, 0);
-		show_message("Error! Couldn't create the log file:\n" APOLLO_LOG_FILE "\n\nUse a FAT formatted card in an SD card adapter");
+		show_message("%s\n%s\n\n%s", _("Error! Couldn't create the log file:"), APOLLO_LOG_FILE, _("Use a FAT formatted card in an SD card adapter"));
 		return;
 	}
 
-	show_message("Debug Logging Enabled!\n\n" APOLLO_LOG_FILE);
+	show_message("%s\n\n%s", _("Debug Logging Enabled!"), APOLLO_LOG_FILE);
 }
 
 /*
@@ -338,7 +348,7 @@ int save_app_settings(app_config_t* config)
 		if (vmudev_list(paths, names, MAX_VMU_DEVICES) < 1)
 		{
 			LOG("No VMU found, settings not saved");
-			show_message("No VMU found!\nSettings couldn't be saved");
+			show_message("%s\n%s", _("No VMU found!"), _("Settings couldn't be saved"));
 			return 0;
 		}
 		strcpy(settings_vmu, paths[0]);
@@ -357,7 +367,7 @@ int save_app_settings(app_config_t* config)
 	if (!vmudev_write_file(settings_vmu, raw, buf, sizeof(buf)))
 	{
 		LOG("Error saving settings!");
-		show_message("Error! Settings couldn't be saved to:\n%s%s\n(not enough free blocks?)", settings_vmu, SETTINGS_FILE);
+		show_message("%s\n%s%s\n%s", _("Error! Settings couldn't be saved to:"), settings_vmu, SETTINGS_FILE, _("(not enough free blocks?)"));
 		return 0;
 	}
 
