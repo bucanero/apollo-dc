@@ -488,6 +488,10 @@ msgstr "Comprimi in"
 msgid "Hex Edit save game file"
 msgstr "Modifica il salvataggio in esadecimale"
 
+#: saves.c:859
+msgid "Local Web Server (full system access)"
+msgstr "Web Server Locale (accesso completo al sistema)"
+
 #: saves.c:882
 msgid "Extract %s%s"
 msgstr "Estrai %s%s"

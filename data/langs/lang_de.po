@@ -488,6 +488,10 @@ msgstr "Komprimieren nach"
 msgid "Hex Edit save game file"
 msgstr "Spielstand-Datei im Hex-Editor bearbeiten"
 
+#: saves.c:859
+msgid "Local Web Server (full system access)"
+msgstr "Lokaler Webserver (voller Systemzugriff)"
+
 #: saves.c:882
 msgid "Extract %s%s"
 msgstr "%s%s extrahieren"
