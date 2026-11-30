@@ -22,8 +22,6 @@
 #include <dc/maple/vmu.h>
 #include <fat/fs_fat.h>
 #include <dc/fs_dcload.h>
-#include <dc/flashrom.h>
-#include <kos/net.h>
 #include <arch/arch.h>
 
 //Font
@@ -460,58 +458,6 @@ static void terminate(void)
 	LOG("Exiting...");
 
 //	AHX_Quit();
-}
-
-// KOS' flashrom_get_syscfg() never checks the partition's first block (its search loop
-// stops at user block 1), so it misses a system config that's only there: the case
-// after a flash reset, and in Flycast. Look for the latest valid one ourselves.
-static int read_bios_language(void)
-{
-	flashrom_syscfg_t cfg;
-	uint8_t blk[64];
-	int start, size, lang = -1;
-
-	if (flashrom_get_syscfg(&cfg) == FLASHROM_ERR_NONE)
-		return cfg.language;
-
-	if (flashrom_info(FLASHROM_PT_BLOCK_1, &start, &size) < 0)
-		return -1;
-
-	// block 0 is the partition header, the last one the allocation bitmap
-	for (int i = 1; i < size / 64 - 1; i++)
-	{
-		if (flashrom_read(start + i * 64, blk, sizeof(blk)) < 0)
-			break;
-
-		// blocks are written in order: the last valid one wins
-		if (blk[0] == FLASHROM_B1_SYSCFG && blk[1] == 0 &&
-			(net_crc16ccitt(blk, FLASHROM_OFFSET_CRC, 0xffff) ^ 0xffff) == (blk[FLASHROM_OFFSET_CRC] | blk[FLASHROM_OFFSET_CRC + 1] << 8))
-			lang = blk[7];
-	}
-
-	return lang;
-}
-
-// The language set in the Dreamcast BIOS: Japanese, English, German, French, Spanish or Italian
-static const char* get_user_language(void)
-{
-	static const char* const langs[] = {
-		[FLASHROM_LANG_JAPANESE] = "ja",
-		[FLASHROM_LANG_ENGLISH]  = "en",
-		[FLASHROM_LANG_GERMAN]   = "de",
-		[FLASHROM_LANG_FRENCH]   = "fr",
-		[FLASHROM_LANG_SPANISH]  = "es",
-		[FLASHROM_LANG_ITALIAN]  = "it",
-	};
-	int lang = read_bios_language();
-
-	if (lang < FLASHROM_LANG_JAPANESE || lang > FLASHROM_LANG_ITALIAN)
-	{
-		LOG("BIOS language not available (%d), using English", lang);
-		return "en";
-	}
-
-	return langs[lang];
 }
 
 // Load the translation for the BIOS language from the disc; English (the
