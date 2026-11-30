@@ -711,3 +711,27 @@ msgstr "die Datenbank auf die Disc oder SD-Karte"
 #: settings.c:177
 msgid "to check for updates"
 msgstr "um nach Updates zu suchen"
+
+#: dialog.c:201 dialog.c:307
+msgid "Space"
+msgstr "Leerzeichen"
+
+#: dialog.c:203 dialog.c:307
+msgid "Delete"
+msgstr "Löschen"
+
+#: exec_cmd.c:1174
+msgid "Error! The URL has no file name:"
+msgstr "Fehler! Die URL hat keinen Dateinamen:"
+
+#: saves.c:837
+msgid "Network Tools"
+msgstr "Netzwerk-Tools"
+
+#: saves.c:858
+msgid "URL link Downloader (http, https, ftp, ftps)"
+msgstr "URL-Downloader (http, https, ftp, ftps)"
+
+#: saves.c:858
+msgid "Download to"
+msgstr "Herunterladen nach"

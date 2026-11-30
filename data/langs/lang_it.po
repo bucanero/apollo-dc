@@ -711,3 +711,27 @@ msgstr "il Database Salvataggi sul disco o sulla scheda SD"
 #: settings.c:177
 msgid "to check for updates"
 msgstr "per controllare gli aggiornamenti"
+
+#: dialog.c:201 dialog.c:307
+msgid "Space"
+msgstr "Spazio"
+
+#: dialog.c:203 dialog.c:307
+msgid "Delete"
+msgstr "Cancella"
+
+#: exec_cmd.c:1174
+msgid "Error! The URL has no file name:"
+msgstr "Errore! L'URL non ha un nome file:"
+
+#: saves.c:837
+msgid "Network Tools"
+msgstr "Strumenti di Rete"
+
+#: saves.c:858
+msgid "URL link Downloader (http, https, ftp, ftps)"
+msgstr "Downloader di link URL (http, https, ftp, ftps)"
+
+#: saves.c:858
+msgid "Download to"
+msgstr "Scarica su"

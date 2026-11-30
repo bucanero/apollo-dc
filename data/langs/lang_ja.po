@@ -711,3 +711,27 @@ msgstr "ディスクかSDカードにデータベースを入れてください"
 #: settings.c:177
 msgid "to check for updates"
 msgstr "(アップデートの確認用)"
+
+#: dialog.c:201 dialog.c:307
+msgid "Space"
+msgstr "スペース"
+
+#: dialog.c:203 dialog.c:307
+msgid "Delete"
+msgstr "削除"
+
+#: exec_cmd.c:1174
+msgid "Error! The URL has no file name:"
+msgstr "エラー!URLにファイル名がありません:"
+
+#: saves.c:837
+msgid "Network Tools"
+msgstr "ネットワークツール"
+
+#: saves.c:858
+msgid "URL link Downloader (http, https, ftp, ftps)"
+msgstr "URLリンクダウンローダー (http, https, ftp, ftps)"
+
+#: saves.c:858
+msgid "Download to"
+msgstr "ダウンロード先"
