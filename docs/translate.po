@@ -487,10 +487,6 @@ msgstr ""
 msgid "Hex Edit save game file"
 msgstr ""
 
-#: saves.c:859
-msgid "Local Web Server (full system access)"
-msgstr ""
-
 #: saves.c:882
 msgid "Extract %s%s"
 msgstr ""
@@ -709,4 +705,28 @@ msgstr ""
 
 #: settings.c:177
 msgid "to check for updates"
+msgstr ""
+
+#: dialog.c:201 dialog.c:307
+msgid "Space"
+msgstr ""
+
+#: dialog.c:203 dialog.c:307
+msgid "Delete"
+msgstr ""
+
+#: exec_cmd.c:1174
+msgid "Error! The URL has no file name:"
+msgstr ""
+
+#: saves.c:837
+msgid "Network Tools"
+msgstr ""
+
+#: saves.c:858
+msgid "URL link Downloader (http, https, ftp, ftps)"
+msgstr ""
+
+#: saves.c:858
+msgid "Download to"
 msgstr ""

@@ -488,10 +488,6 @@ msgstr "Comprimir en"
 msgid "Hex Edit save game file"
 msgstr "Editar archivo de partida en hexadecimal"
 
-#: saves.c:859
-msgid "Local Web Server (full system access)"
-msgstr "Servidor Web Local (acceso completo al sistema)"
-
 #: saves.c:882
 msgid "Extract %s%s"
 msgstr "Extraer %s%s"
@@ -711,3 +707,27 @@ msgstr "la base de datos al disco o a la tarjeta SD"
 #: settings.c:177
 msgid "to check for updates"
 msgstr "para buscar actualizaciones"
+
+#: dialog.c:201 dialog.c:307
+msgid "Space"
+msgstr "Espacio"
+
+#: dialog.c:203 dialog.c:307
+msgid "Delete"
+msgstr "Borrar"
+
+#: exec_cmd.c:1174
+msgid "Error! The URL has no file name:"
+msgstr "¡Error! La URL no tiene nombre de archivo:"
+
+#: saves.c:837
+msgid "Network Tools"
+msgstr "Herramientas de Red"
+
+#: saves.c:858
+msgid "URL link Downloader (http, https, ftp, ftps)"
+msgstr "Descargador de Enlaces URL (http, https, ftp, ftps)"
+
+#: saves.c:858
+msgid "Download to"
+msgstr "Descargar a"
