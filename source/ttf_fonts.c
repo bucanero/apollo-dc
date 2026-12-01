@@ -1,5 +1,6 @@
 #include <ft2build.h>
 #include <freetype/freetype.h>
+#include <stdlib.h>
 #include <SDL2/SDL.h>
 
 #include "types.h"
@@ -206,8 +207,24 @@ typedef struct ttf_dyn {
 
 } ttf_dyn;
 
+// cached glyphs, 32x32 each. ASCII (0-127) are drawn into one atlas texture
+// (16 x 8 slots, 512x256 ARGB1555: 256 KB of VRAM), so a line of text is one
+// draw call. The others (128+) keep a black and a white texture each.
 #define MAX_CHARS 1600
 #define TEX_SZ 32
+
+#define ATLAS_COLS  16
+#define ATLAS_W     (ATLAS_COLS * TEX_SZ)
+#define ATLAS_H     ((128 / ATLAS_COLS) * TEX_SZ)
+
+static SDL_Texture *atlas = NULL;
+
+// queued atlas glyphs, drawn with a single SDL_RenderGeometry() call
+#define BATCH_GLYPHS 256
+
+static SDL_Vertex batch_vtx[BATCH_GLYPHS * 4];
+static int batch_idx[BATCH_GLYPHS * 6];
+static int batch_glyphs = 0;
 
 static ttf_dyn ttf_font_datas[MAX_CHARS];
 
@@ -288,6 +305,110 @@ static SDL_Texture* create_texture(const u8* bitmap, u32 rgba)
     SDL_FreeSurface(surface);
 
     return (sdl_tex);
+}
+
+/*
+ * The atlas is ARGB1555, as the per-glyph textures (SDL turns their RGBA
+ * surfaces into ARGB1555, the first alpha format of the GLdc renderer), so
+ * glyphs look the same: 1-bit alpha, set where the coverage is >= 128.
+ * Created in that format, the sub-rect updates go straight to GLdc
+ * (no SDL or GLdc conversion, which would rewrite the whole texture).
+ */
+static SDL_Texture* get_atlas(void)
+{
+    u16 *pixels;
+
+    if (atlas)
+        return atlas;
+
+    atlas = SDL_CreateTexture(renderer, SDL_PIXELFORMAT_ARGB1555, SDL_TEXTUREACCESS_STATIC, ATLAS_W, ATLAS_H);
+    if (!atlas)
+        return NULL;
+
+    SDL_SetTextureBlendMode(atlas, SDL_BLENDMODE_BLEND);
+
+    // start transparent
+    pixels = calloc(ATLAS_W * ATLAS_H, sizeof(u16));
+    if (!pixels || SDL_UpdateTexture(atlas, NULL, pixels, ATLAS_W * sizeof(u16)) != 0)
+    {
+        free(pixels);
+        SDL_DestroyTexture(atlas);
+        atlas = NULL;
+        return NULL;
+    }
+    free(pixels);
+
+    return atlas;
+}
+
+// Puts an ASCII glyph (white) in its atlas slot
+static int atlas_store(int slot, const u8* bitmap)
+{
+    u16 buf[TEX_SZ * TEX_SZ];
+    SDL_Rect rect = { (slot % ATLAS_COLS) * TEX_SZ, (slot / ATLAS_COLS) * TEX_SZ, TEX_SZ, TEX_SZ };
+
+    if (!get_atlas())
+        return 0;
+
+    for (int i = 0; i < TEX_SZ*TEX_SZ; i++)
+        buf[i] = (bitmap[i] & 0x80) ? 0xFFFF : 0;
+
+    return (SDL_UpdateTexture(atlas, &rect, buf, TEX_SZ * sizeof(u16)) == 0);
+}
+
+// Keeps a built glyph: ASCII in the atlas, the others (or if the atlas failed) in their own textures
+static void store_glyph(ttf_dyn* g, int slot, const u8* bitmap)
+{
+    // a reused slot still has the textures of the character it held
+    if (g->text[0]) SDL_DestroyTexture(g->text[0]);
+    if (g->text[1]) SDL_DestroyTexture(g->text[1]);
+
+    if (slot < 128 && atlas_store(slot, bitmap)) {
+        g->text[0] = g->text[1] = NULL;
+        return;
+    }
+
+    g->text[0] = create_texture(bitmap, 0xFF000000);
+    g->text[1] = create_texture(bitmap, 0xFFFFFFFF);
+}
+
+// Draws the queued atlas glyphs: before anything else is drawn, so the order stays
+static void flush_glyphs(void)
+{
+    if (!batch_glyphs)
+        return;
+
+    SDL_RenderGeometry(renderer, atlas, batch_vtx, batch_glyphs * 4, batch_idx, batch_glyphs * 6);
+    batch_glyphs = 0;
+}
+
+static void queue_glyph(int slot, float x, float y, float w, float h, u32 rgba)
+{
+    // black (shadows) when the color's RGB is 0, white otherwise (as text[0] / text[1])
+    u8 c = (rgba & 0xFFFFFF00) ? 0xFF : 0;
+    SDL_Color color = { c, c, c, RGBA_A(rgba) };
+    // half a texel in, so filtering at the edges never reads the next slot
+    float u0 = ((slot % ATLAS_COLS) * TEX_SZ + 0.5f) / ATLAS_W;
+    float v0 = ((slot / ATLAS_COLS) * TEX_SZ + 0.5f) / ATLAS_H;
+    float u1 = u0 + (TEX_SZ - 1.0f) / ATLAS_W;
+    float v1 = v0 + (TEX_SZ - 1.0f) / ATLAS_H;
+
+    if (batch_glyphs == BATCH_GLYPHS)
+        flush_glyphs();
+
+    SDL_Vertex *v = &batch_vtx[batch_glyphs * 4];
+    int *i = &batch_idx[batch_glyphs * 6];
+    int base = batch_glyphs * 4;
+
+    v[0] = (SDL_Vertex) { { x, y }, color, { u0, v0 } };
+    v[1] = (SDL_Vertex) { { x + w, y }, color, { u1, v0 } };
+    v[2] = (SDL_Vertex) { { x + w, y + h }, color, { u1, v1 } };
+    v[3] = (SDL_Vertex) { { x, y + h }, color, { u0, v1 } };
+
+    i[0] = base; i[1] = base + 1; i[2] = base + 2;
+    i[3] = base; i[4] = base + 2; i[5] = base + 3;
+
+    batch_glyphs++;
 }
 
 static void DrawTextBox_ttf(SDL_Texture* bitmap, float x, float y, float z, float w, float h, u32 rgba, float tx, float ty)
@@ -382,6 +503,7 @@ int display_ttf_string(int posx, int posy, const char *string, u32 color, u32 bk
         }
 
         if ((ttf_char < 32) && DrawIcon_cb) {
+            flush_glyphs();
             int resx = DrawIcon_cb(posx, posy, (char) ttf_char);
             if (resx > 0) {
                 posx += resx;
@@ -448,8 +570,7 @@ int display_ttf_string(int posx, int posy, const char *string, u32 color, u32 bk
                 ttf_font_datas[l].height = BFONT_HEIGHT;
                 ttf_font_datas[l].width = bios_w;
                 ttf_font_datas[l].ttf = ttf_char;
-                ttf_font_datas[l].text[0] = create_texture(bitmap, 0xFF000000);
-                ttf_font_datas[l].text[1] = create_texture(bitmap, 0xFFFFFFFF);
+                store_glyph(&ttf_font_datas[l], l, bitmap);
             }
             else ttf_char = 0;
 
@@ -481,8 +602,7 @@ int display_ttf_string(int posx, int posy, const char *string, u32 color, u32 bk
 
                 ww += slot->bitmap.width;
                 }
-                ttf_font_datas[l].text[0] = create_texture(bitmap, 0xFF000000);
-                ttf_font_datas[l].text[1] = create_texture(bitmap, 0xFFFFFFFF);
+                store_glyph(&ttf_font_datas[l], l, bitmap);
             }
             else if(!bios_w) continue;
         }
@@ -506,15 +626,26 @@ int display_ttf_string(int posx, int posy, const char *string, u32 color, u32 bk
 //            tiny3d_SetTextureWrap(0, tiny3d_TextureOffset(bitmap), 32, 32, 32 * 2,
 //                TINY3D_TEX_FORMAT_A4R4G4B4, TEXTWRAP_CLAMP, TEXTWRAP_CLAMP, TEXTURE_LINEAR);
 
-            if (bkcolor != 0) DrawBox_ttf((float) (Win_X_ttf + posx), (float) (Win_Y_ttf + posy) + ((float) ttf_font_datas[l].y_start * sh) * 0.03125f,
-            Z_ttf, (float) sw, (float) sh, bkcolor);
-            DrawTextBox_ttf(ttf_font_datas[l].text[((color & 0xFFFFFF00) != 0)], (float) (Win_X_ttf + posx), (float) (Win_Y_ttf + posy) + ((float) ttf_font_datas[l].y_start * sh) * 0.03125f,
-            Z_ttf, (float) sw, (float) sh, color, 0.99f, 0.99f);
+            float gx = (float) (Win_X_ttf + posx);
+            float gy = (float) (Win_Y_ttf + posy) + ((float) ttf_font_datas[l].y_start * sh) * 0.03125f;
+
+            if (bkcolor != 0) {
+                flush_glyphs();
+                DrawBox_ttf(gx, gy, Z_ttf, (float) sw, (float) sh, bkcolor);
+            }
+
+            if (l < 128 && !ttf_font_datas[l].text[0])
+                queue_glyph(l, gx, gy, (float) sw, (float) sh, color);
+            else {
+                flush_glyphs();
+                DrawTextBox_ttf(ttf_font_datas[l].text[((color & 0xFFFFFF00) != 0)], gx, gy, Z_ttf, (float) sw, (float) sh, color, 0.99f, 0.99f);
+            }
         }
 
         posx+= cx;
     }
 
+    flush_glyphs();
     Y_ttf = (float) posy + sh;
 
     if(posx < lenx) posx = lenx;
