@@ -4,9 +4,9 @@
 */
 
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <stdarg.h>
-#include <zlib.h>
 
 #include "types.h"
 #include "libfont.h"
@@ -20,9 +20,10 @@ struct t_font_description
     u8 first_char;
     u8 last_char;
     
-    u8* rsx_text_offset;
-    u32 rsx_bytes_per_char; 
-    u32 color_format;
+    // all the characters, white, in one texture (black text tints them)
+    SDL_Texture* atlas;
+    int atlas_w, atlas_h, atlas_cols;
+    u8 empty[256];  // no pixels (space): nothing to draw
 
     short fw[256]; // chr width
     short fy[256]; // chr y correction
@@ -87,20 +88,36 @@ void ResetFont(void)
 	font_datas.mono = 0;
 }
 
+// smallest power of two >= n (PVR texture sizes)
+static int pow2_size(int n)
+{
+    int p = 8;
+    while (p < n) p <<= 1;
+    return p;
+}
+
+/*
+ * Adds a bitmap font. Its characters go in one white ARGB1555 texture (an
+ * atlas, as CreateTexture16 builds the other textures), so a string is drawn
+ * with a single SDL_RenderGeometry() call. Each slot keeps a transparent
+ * column and row after it, so the edges never sample the next character.
+ * (texture is no longer used: returned unchanged.)
+ */
 u8 * AddFontFromBitmapArray(u8 *font, u8 *texture, u8 first_char, u8 last_char, int w, int h, int bits_per_pixel, int byte_order)
 {
-    int n, a, b;
-    u16 buf[w*h];
+    int n, a, b, count, best = 0;
     u8 i;
-    
+    u16 *pixels;
+    struct t_font_description *fnt;
+
     if(font_datas.number_of_fonts >= 8) return texture;
 
-    font_datas.fonts[font_datas.number_of_fonts].w = w;
-    font_datas.fonts[font_datas.number_of_fonts].h = h;
-    font_datas.fonts[font_datas.number_of_fonts].bh = h;
-    font_datas.fonts[font_datas.number_of_fonts].color_format = 1; //TINY3D_TEX_FORMAT_A4R4G4B4; //TINY3D_TEX_FORMAT_A8R8G8B8;
-    font_datas.fonts[font_datas.number_of_fonts].first_char = first_char;
-    font_datas.fonts[font_datas.number_of_fonts].last_char  = last_char;
+    fnt = &font_datas.fonts[font_datas.number_of_fonts];
+    fnt->w = w;
+    fnt->h = h;
+    fnt->bh = h;
+    fnt->first_char = first_char;
+    fnt->last_char  = last_char;
     font_datas.align = FONT_ALIGN_LEFT;
 
     font_datas.color = 0xffffffff;
@@ -112,20 +129,35 @@ u8 * AddFontFromBitmapArray(u8 *font, u8 *texture, u8 first_char, u8 last_char, 
     font_datas.Z = 0.0f;
 
     for(n = 0; n < 256; n++) {
-        font_datas.fonts[font_datas.number_of_fonts].fw[n] = 0; 
-        font_datas.fonts[font_datas.number_of_fonts].fy[n] = 0;
+        fnt->fw[n] = 0; 
+        fnt->fy[n] = 0;
+        fnt->empty[n] = 1;
     }
 
+    // the smallest texture (up to 512 wide, 1024 high) that fits every slot
+    count = last_char - first_char + 1;
+    for(int tw = 64; tw <= 512; tw <<= 1) {
+        int cols = tw / (w + 1);
+        if (cols < 1) continue;
+        int th = pow2_size(((count + cols - 1) / cols) * (h + 1));
+        if (th <= 1024 && (!best || tw * th < best)) {
+            best = tw * th;
+            fnt->atlas_w = tw;
+            fnt->atlas_h = th;
+            fnt->atlas_cols = cols;
+        }
+    }
+
+    if (!best) return texture;
+
+    pixels = calloc(fnt->atlas_w * fnt->atlas_h, sizeof(u16));
+    if (!pixels) return texture;
+
     for(n = first_char; n <= last_char; n++) {
+        int slot = n - first_char;
+        u16 *dst = pixels + (slot / fnt->atlas_cols) * (h + 1) * fnt->atlas_w + (slot % fnt->atlas_cols) * (w + 1);
 
-        font_datas.fonts[font_datas.number_of_fonts].fw[n] = w;
-
-        texture = (u8 *) ((((long) texture) + 15) & ~15);
-
-        if(n == first_char) font_datas.fonts[font_datas.number_of_fonts].rsx_text_offset = texture; //tiny3d_TextureOffset(texture);
-
-        if(n == first_char+1) font_datas.fonts[font_datas.number_of_fonts].rsx_bytes_per_char = texture
-            - font_datas.fonts[font_datas.number_of_fonts].rsx_text_offset;
+        fnt->fw[n] = w;
 
         for(a = 0; a < h; a++) {
             for(b = 0; b < w; b++) {
@@ -139,135 +171,22 @@ u8 * AddFontFromBitmapArray(u8 *font, u8 *texture, u8 first_char, u8 last_char, 
                 
                 i = (i & ((1 << bits_per_pixel)-1)) * 255 / ((1 << bits_per_pixel)-1);
 
-                if(i) {//TINY3D_TEX_FORMAT_A1R5G5B5
-                    //i>>=3;
-                    //*((u16 *) texture) = (1<<15) | (i<<10) | (i<<5) | (i);
-                    //TINY3D_TEX_FORMAT_A4R4G4B4
-                    buf[a*w + b] = 0x8000;
-//                    i>>=4;
-//                    *((u16 *) texture) = (i<<12) | 0xfff;
-                } else {
-//                    texture[0] = texture[1] = 0x0; //texture[2] = 0x0;
-                    buf[a*w + b] = 0x0; // alpha
+                if(i) {
+                    dst[a * fnt->atlas_w + b] = 0xFFFF;
+                    fnt->empty[n] = 0;
                 }
             }
             font += (((w+7) & ~7) * bits_per_pixel) / 8;
         }
-
-        // Black font texture (padded to a power of two: see CreateTexture16)
-        *((SDL_Texture**) texture) = CreateTexture16(buf, w, h, 0);
-        texture += sizeof(SDL_Texture*);
-
-        // White font texture
-        for (a = 0; a < h*w; a++)
-            if (buf[a]) buf[a] = 0xFFFF;
-
-        *((SDL_Texture**) texture) = CreateTexture16(buf, w, h, 0);
-        texture += sizeof(SDL_Texture*);
     }
 
-    texture = (u8 *) ((((long) texture) + 15) & ~15);
+    fnt->atlas = CreateTexture16(pixels, fnt->atlas_w, fnt->atlas_h, 0);
+    free(pixels);
 
     font_datas.number_of_fonts++;
 
     return texture;
 }
-
-/*
-u8 * AddFontFromTTF(u8 *texture, u8 first_char, u8 last_char, int w, int h, 
-    void (* ttf_callback) (u8 chr, u8 * bitmap, short *w, short *h, short *y_correction))
-{
-    int n, a, b;
-    u8 i;
-    u8 *font;
-    static u8 letter_bitmap[257 * 256];
-    
-    int bits_per_pixel = 8;
-    
-    if(font_datas.number_of_fonts >= 8) return texture;
-
-    if(h < 8) h = 8;
-    if(w < 8) w = 8;
-    if(h > 256) h = 256;
-    if(w > 256) w = 256;
-
-    font_datas.fonts[font_datas.number_of_fonts].w = w;
-    font_datas.fonts[font_datas.number_of_fonts].h = h;
-    font_datas.fonts[font_datas.number_of_fonts].bh = h+4;
-    font_datas.fonts[font_datas.number_of_fonts].color_format = TINY3D_TEX_FORMAT_A4R4G4B4;
-    font_datas.fonts[font_datas.number_of_fonts].first_char = first_char;
-    font_datas.fonts[font_datas.number_of_fonts].last_char  = last_char;
-    font_datas.align = FONT_ALIGN_LEFT;
-
-    font_datas.color = 0xffffffff;
-    font_datas.bkcolor = 0x0;
-
-    font_datas.sx = w;
-    font_datas.sy = h;
-
-    font_datas.Z = 0.0f;
-
-    for(n = 0; n < 256; n++) {
-        font_datas.fonts[font_datas.number_of_fonts].fw[n] = 0; 
-        font_datas.fonts[font_datas.number_of_fonts].fy[n] = 0;
-    }
-
-       
-    for(n = first_char; n <= last_char; n++) {
-        
-        short hh = h;
-
-        font = letter_bitmap;
-
-        font_datas.fonts[font_datas.number_of_fonts].fw[n] = (short) w;
-		
-		ttf_callback((u8) (n & 255), letter_bitmap, &font_datas.fonts[font_datas.number_of_fonts].fw[n], &hh,  &font_datas.fonts[font_datas.number_of_fonts].fy[n]);
-
-        // letter background correction
-        if((hh + font_datas.fonts[font_datas.number_of_fonts].fy[n]) > font_datas.fonts[font_datas.number_of_fonts].bh) 
-            font_datas.fonts[font_datas.number_of_fonts].bh = hh + font_datas.fonts[font_datas.number_of_fonts].fy[n];
-
-        texture = (u8 *) ((((long) texture) + 15) & ~15);
-
-        if(n == first_char) font_datas.fonts[font_datas.number_of_fonts].rsx_text_offset = tiny3d_TextureOffset(texture);
-
-        if(n == first_char+1) font_datas.fonts[font_datas.number_of_fonts].rsx_bytes_per_char = tiny3d_TextureOffset(texture)
-            - font_datas.fonts[font_datas.number_of_fonts].rsx_text_offset;
-
-        for(a = 0; a < h; a++) {
-            for(b = 0; b < w; b++) {
-                
-                i = font[(b * bits_per_pixel)/8];
-
-                i >>= (b & (7/bits_per_pixel)) * bits_per_pixel;
-                
-                i = (i & ((1 << bits_per_pixel)-1)) * 255 / ((1 << bits_per_pixel)-1);
-
-                if(i) {//TINY3D_TEX_FORMAT_A4R4G4B4
-                    i>>=4;
-                    *((u16 *) texture) = (i<<12) | 0xfff;
-                } else {
-              
-                    texture[0] = texture[1] = 0x0; //texture[2] = 0x0;
-                    //texture[3] = 0x0; // alpha
-                } 
-                texture+=2;
-               
-            }
-
-            font += (w * bits_per_pixel) / 8;
-                
-        }
-    
-    }
-
-    texture = (u8 *) ((((long) texture) + 15) & ~15);
-
-    font_datas.number_of_fonts++;
-
-    return texture;
-}
-*/
 
 void SetCurrentFont(int nfont)
 {
@@ -391,20 +310,68 @@ int DrawCharSpecial(float x, float y, float z, const special_char* schr, uint8_t
     return (int)dx;
 }
 
-void orbis2dDrawChar(float x, float y, const u8* bitmap, int bw, int bh, int dw, int dh, u32 rgba)
-{
-    SDL_Texture* sdl_tex = ((SDL_Texture**) bitmap)[(rgba & 0xFFFFFF00) ? 1 : 0];
-    SDL_Rect dest = {
-        .x = x,
-        .y = y,
-        .w = dw,
-        .h = dh,
-    };
-    // the glyph texture is padded: draw only the glyph
-    SDL_Rect src = { .w = bw, .h = bh };
+// queued characters of one font's atlas, drawn with a single SDL_RenderGeometry() call
+#define BATCH_CHARS 512
 
-    SDL_SetTextureAlphaMod(sdl_tex, RGBA_A(rgba));
-    SDL_RenderCopy(renderer, sdl_tex, &src, &dest);
+static SDL_Vertex batch_vtx[BATCH_CHARS * 4];
+static int batch_idx[BATCH_CHARS * 6];
+static int batch_chars = 0;
+static SDL_Texture* batch_atlas = NULL;
+static int batching = 0;        // inside a string: drawn at its end
+
+// Draws the queued characters: before anything else is drawn, so the order stays
+static void flush_chars(void)
+{
+    if (batch_chars)
+        SDL_RenderGeometry(renderer, batch_atlas, batch_vtx, batch_chars * 4, batch_idx, batch_chars * 6);
+
+    batch_chars = 0;
+}
+
+static void queue_char(const struct t_font_description *fnt, u8 chr, int x, int y, int dw, int dh, u32 rgba)
+{
+    // the glyphs are white: the vertex colour gives the text its colour
+    SDL_Color color = { RGBA_R(rgba), RGBA_G(rgba), RGBA_B(rgba), RGBA_A(rgba) };
+    int slot = chr - fnt->first_char;
+    float u0 = (float)((slot % fnt->atlas_cols) * (fnt->w + 1)) / fnt->atlas_w;
+    float v0 = (float)((slot / fnt->atlas_cols) * (fnt->h + 1)) / fnt->atlas_h;
+    float u1 = u0 + (float)fnt->w / fnt->atlas_w;
+    float v1 = v0 + (float)fnt->h / fnt->atlas_h;
+
+    if (fnt->empty[chr] || !fnt->atlas)
+        return;
+
+    if (batch_atlas != fnt->atlas || batch_chars == BATCH_CHARS)
+        flush_chars();
+
+    batch_atlas = fnt->atlas;
+
+    SDL_Vertex *v = &batch_vtx[batch_chars * 4];
+    int *i = &batch_idx[batch_chars * 6];
+    int base = batch_chars * 4;
+
+    v[0] = (SDL_Vertex) { { x, y }, color, { u0, v0 } };
+    v[1] = (SDL_Vertex) { { x + dw, y }, color, { u1, v0 } };
+    v[2] = (SDL_Vertex) { { x + dw, y + dh }, color, { u1, v1 } };
+    v[3] = (SDL_Vertex) { { x, y + dh }, color, { u0, v1 } };
+
+    i[0] = base; i[1] = base + 1; i[2] = base + 2;
+    i[3] = base; i[4] = base + 2; i[5] = base + 3;
+
+    batch_chars++;
+
+    // a single character drawn on its own
+    if (!batching)
+        flush_chars();
+}
+
+static void draw_bkcolor(float x, float y, float w, float h)
+{
+    SDL_FRect rect = { .x = x, .y = y, .w = w, .h = h };
+
+    flush_chars();
+    SDL_SetRenderDrawColor(renderer, RGBA_R(font_datas.bkcolor), RGBA_G(font_datas.bkcolor), RGBA_B(font_datas.bkcolor), RGBA_A(font_datas.bkcolor));
+    SDL_RenderFillRectF(renderer, &rect);
 }
 
 void DrawCharMono(float x, float y, float z, u8 chr)
@@ -417,26 +384,14 @@ void DrawCharMono(float x, float y, float z, u8 chr)
 
 	if (chr < font_datas.fonts[font_datas.current_font].first_char) return;
 
-	if (font_datas.bkcolor) {
-        SDL_FRect rect = {
-            .x = x,
-            .y = y,
-            .w = dx2,
-            .h = dy2,
-        };
-
-        SDL_SetRenderDrawColor(renderer, RGBA_R(font_datas.bkcolor), RGBA_G(font_datas.bkcolor), RGBA_B(font_datas.bkcolor), RGBA_A(font_datas.bkcolor));
-        SDL_RenderFillRectF(renderer, &rect);
-	}
+	if (font_datas.bkcolor)
+		draw_bkcolor(x, y, dx2, dy2);
 
 	y += (float)(font_datas.fonts[font_datas.current_font].fy[chr] * font_datas.sy) / (float)(font_datas.fonts[font_datas.current_font].h);
 
 	if (chr > font_datas.fonts[font_datas.current_font].last_char) return;
 
-	// Load sprite texture
-    orbis2dDrawChar(x, y, font_datas.fonts[font_datas.current_font].rsx_text_offset + font_datas.fonts[font_datas.current_font].rsx_bytes_per_char
-		* (chr - font_datas.fonts[font_datas.current_font].first_char), font_datas.fonts[font_datas.current_font].w,
-		font_datas.fonts[font_datas.current_font].h, dx, dy, font_datas.color);
+	queue_char(&font_datas.fonts[font_datas.current_font], chr, (int) x, (int) y, (int) dx, (int) dy, font_datas.color);
 }
 
 void DrawChar(float x, float y, float z, u8 chr)
@@ -444,6 +399,7 @@ void DrawChar(float x, float y, float z, u8 chr)
 	special_char* schr = GetSpecialCharFromValue(chr);
 	if (schr)
 	{
+		flush_chars();
 		DrawCharSpecial(x, y, z, schr, 1);
 		return;
 	}
@@ -456,26 +412,14 @@ void DrawChar(float x, float y, float z, u8 chr)
 
 	if (chr < font_datas.fonts[font_datas.current_font].first_char) return;
 
-	if (font_datas.bkcolor) {
-        SDL_FRect rect = {
-            .x = x,
-            .y = y,
-            .w = dx2,
-            .h = dy2,
-        };
-
-        SDL_SetRenderDrawColor(renderer, RGBA_R(font_datas.bkcolor), RGBA_G(font_datas.bkcolor), RGBA_B(font_datas.bkcolor), RGBA_A(font_datas.bkcolor));
-        SDL_RenderFillRectF(renderer, &rect);
-	}
+	if (font_datas.bkcolor)
+		draw_bkcolor(x, y, dx2, dy2);
 
 	y += (float)(font_datas.fonts[font_datas.current_font].fy[chr] * font_datas.sy) / (float)(font_datas.fonts[font_datas.current_font].h);
 
 	if (chr > font_datas.fonts[font_datas.current_font].last_char) return;
 
-	// Load sprite texture
-    orbis2dDrawChar(x, y, font_datas.fonts[font_datas.current_font].rsx_text_offset + font_datas.fonts[font_datas.current_font].rsx_bytes_per_char
-		* (chr - font_datas.fonts[font_datas.current_font].first_char), font_datas.fonts[font_datas.current_font].w,
-		font_datas.fonts[font_datas.current_font].h, dx, dy, font_datas.color);
+	queue_char(&font_datas.fonts[font_datas.current_font], chr, (int) x, (int) y, (int) dx, (int) dy, font_datas.color);
 }
 
 static int i_must_break_line(const char *str, float x)
@@ -518,6 +462,7 @@ float DrawStringMono(float x, float y, const char *str)
         break;
     }
 
+    batching = 1;
     while (*str) {
         
         if(*str == '\n') {
@@ -536,6 +481,9 @@ float DrawStringMono(float x, float y, const char *str)
 		x += (dx * font_datas.mono) / font_datas.fonts[font_datas.current_font].w + font_datas.extra;
         str++; 
     }
+
+    batching = 0;
+    flush_chars();
 
     font_datas.X = x; font_datas.Y = y;
 
@@ -607,11 +555,14 @@ float DrawFormatStringMono(float x, float y, char *format, ...)
     vsprintf((void *) buff, format, opt);
     va_end(opt);
 
+    batching = 1;
     while (*str) {
         DrawCharMono(x, y, font_datas.Z, (u8) *str);
         x += font_datas.sx;
         str++;
     }
+    batching = 0;
+    flush_chars();
 
     return(x);
 }
