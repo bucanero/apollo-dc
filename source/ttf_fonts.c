@@ -198,7 +198,7 @@ int Render_String_UTF8(u16 * bitmap, int w, int h, u8 *string, int sw, int sh)
 
 typedef struct ttf_dyn {
     u32 ttf;
-    SDL_Texture *text[2];
+    SDL_Texture *text;          // white; tinted when drawn (NULL: ASCII in the atlas)
     u32 r_use;
     u16 y_start;
     u16 width;
@@ -359,17 +359,15 @@ static int atlas_store(int slot, const u8* bitmap)
 // Keeps a built glyph: ASCII in the atlas, the others (or if the atlas failed) in their own textures
 static void store_glyph(ttf_dyn* g, int slot, const u8* bitmap)
 {
-    // a reused slot still has the textures of the character it held
-    if (g->text[0]) SDL_DestroyTexture(g->text[0]);
-    if (g->text[1]) SDL_DestroyTexture(g->text[1]);
+    // a reused slot still has the texture of the character it held
+    if (g->text) SDL_DestroyTexture(g->text);
 
     if (slot < 128 && atlas_store(slot, bitmap)) {
-        g->text[0] = g->text[1] = NULL;
+        g->text = NULL;
         return;
     }
 
-    g->text[0] = create_texture(bitmap, 0xFF000000);
-    g->text[1] = create_texture(bitmap, 0xFFFFFFFF);
+    g->text = create_texture(bitmap, 0xFFFFFFFF);
 }
 
 // Draws the queued atlas glyphs: before anything else is drawn, so the order stays
@@ -384,9 +382,8 @@ static void flush_glyphs(void)
 
 static void queue_glyph(int slot, float x, float y, float w, float h, u32 rgba)
 {
-    // black (shadows) when the color's RGB is 0, white otherwise (as text[0] / text[1])
-    u8 c = (rgba & 0xFFFFFF00) ? 0xFF : 0;
-    SDL_Color color = { c, c, c, RGBA_A(rgba) };
+    // the glyphs are white: the vertex colour gives the text its colour
+    SDL_Color color = { RGBA_R(rgba), RGBA_G(rgba), RGBA_B(rgba), RGBA_A(rgba) };
     // half a texel in, so filtering at the edges never reads the next slot
     float u0 = ((slot % ATLAS_COLS) * TEX_SZ + 0.5f) / ATLAS_W;
     float v0 = ((slot / ATLAS_COLS) * TEX_SZ + 0.5f) / ATLAS_H;
@@ -420,6 +417,8 @@ static void DrawTextBox_ttf(SDL_Texture* bitmap, float x, float y, float z, floa
         .h = h,
     };
 
+    // the glyph is white: the colour mod gives the text its colour
+    SDL_SetTextureColorMod(bitmap, RGBA_R(rgba), RGBA_G(rgba), RGBA_B(rgba));
 	SDL_SetTextureAlphaMod(bitmap, RGBA_A(rgba));
     SDL_RenderCopyF(renderer, bitmap, NULL, &dest);
 }
@@ -634,11 +633,11 @@ int display_ttf_string(int posx, int posy, const char *string, u32 color, u32 bk
                 DrawBox_ttf(gx, gy, Z_ttf, (float) sw, (float) sh, bkcolor);
             }
 
-            if (l < 128 && !ttf_font_datas[l].text[0])
+            if (l < 128 && !ttf_font_datas[l].text)
                 queue_glyph(l, gx, gy, (float) sw, (float) sh, color);
             else {
                 flush_glyphs();
-                DrawTextBox_ttf(ttf_font_datas[l].text[((color & 0xFFFFFF00) != 0)], gx, gy, Z_ttf, (float) sw, (float) sh, color, 0.99f, 0.99f);
+                DrawTextBox_ttf(ttf_font_datas[l].text, gx, gy, Z_ttf, (float) sw, (float) sh, color, 0.99f, 0.99f);
             }
         }
 
