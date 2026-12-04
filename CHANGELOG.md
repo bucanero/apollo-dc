@@ -8,6 +8,7 @@ All notable changes to the `apollo-dc` project will be documented in this file. 
 
 * Local web server, with a Broadband Adapter or LAN Adapter (needs apollo-lib 3.1.0)
   - VMU saves: "Start local Web Server" in Bulk Save Management lists the VMU's saves with their icons, and downloads each one as `.DCI` or `.VMS` + `.VMI` from a web browser
+  - Upload `.DCI` files, or `.VMI` + `.VMS` pairs, from the browser to the VMU (optionally replacing saves already on it)
   - Network Tools: "Local Web Server (full system access)" browses and downloads files from `/cd`, `/sd`, `/pc`, `/ram`, ...
 
 ## [v1.0.0](https://github.com/bucanero/apollo-dc/releases/tag/v1.0.0) - 2026-11-28
