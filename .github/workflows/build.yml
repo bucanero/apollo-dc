@@ -13,7 +13,7 @@ env:
   GLDC_COMMIT: d32a07cff0ce2954c8981b3e5092039e6e3b9776         # GLdc (libGL port) 1.1-726-gd32a
   SDL_COMMIT: 10f41e6820708efc74fb194db7d49bcc07a0b7e7          # GPF/SDL dreamcastSDL2, 2026-09-13
   APOLLO_LIB_COMMIT: 046f12a58af8dc3f8b51732eb688eeb5432891a5   # apollo-lib "v3 update for dc / ps2 (#80)"
-  DBGLOGGER_COMMIT: 12f6e1648ba67f620b07447d7f5fed648d121178    # dbglogger web-unified "web server ps2/dc/+++" (dbglogger_web.h)
+  DBGLOGGER_COMMIT: f43748e47bd043fbad5acf1552fed614b662794b    # dbglogger main "Improve web server (#3)" (dbglogger_web.h)
   MINI18N_COMMIT: 0717bb70ad453f0678b80325077ebc764481b927      # mini18n (localization)
   MKDCDISC_COMMIT: 2b98b0d9480e364e3517355648fbc3b49fb19882     # mkdcdisc
   ARCHIVE_URL: https://github.com/bucanero/ps3toolchain/releases/download/macos-latest-a5186b17
