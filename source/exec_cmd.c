@@ -16,7 +16,7 @@
 #include <ctype.h>
 #include <stdarg.h>
 #include <pthread.h>
-#include <apollo_web.h>
+#include <dbglogger_web.h>
 #include <fat/fs_fat.h>
 
 // svpng() writes the PNG to memory (SVPNG_SIZE bytes)
@@ -410,7 +410,7 @@ static int webVmuHandler(web_request_t* req, web_response_t* res, void* usr_data
 	size_t len, olen = 0;
 	int id, ok;
 
-	if (req->method == APOLLO_WEB_METHOD_POST)
+	if (req->method == WEB_METHOD_POST)
 		return (strcmp(req->resource, "/upload") == 0) ? web_vmu_upload(web, req, res) : 0;
 
 	if (strcmp(req->resource, "/") == 0 || strcmp(req->resource, "/index.html") == 0)
