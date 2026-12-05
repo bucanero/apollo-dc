@@ -1423,6 +1423,61 @@ const char* url_to_display(const char* url, char* buf, size_t size)
 	return buf;
 }
 
+/*
+ * The Saves DB game a VMU save belongs to, from dcsavedb.txt (made by
+ * tools/make_disc.sh: FILENAME<tab>GAME_ID<tab>Game name). The save's file name
+ * is looked up, or else the part before the '.' (SAKURA_1.003 -> SAKURA_1.*), if
+ * all the file names that start like it are the same game's.
+ * Returns 1 and fills id and name, or 0.
+ */
+int dc_savedb_game(const char* filename, char* id, size_t id_size, char* name, size_t name_size)
+{
+	char *data, *line, *next, *f_id, *f_name;
+	const char* dot = strchr(filename, '.');
+	size_t stem = dot ? (size_t)(dot - filename + 1) : 0;    // "SAKURA_1." (with the dot)
+	int found = 0, stem_hits = 0, stem_ok = 1;
+
+	if ((data = readTextFile(APOLLO_DATA_PATH "dcsavedb.txt", NULL)) == NULL)
+		return 0;
+
+	for (line = data; line && *line && found < 2; line = next)
+	{
+		if ((next = strchr(line, '\n')) != NULL)
+			*next++ = 0;
+
+		if ((f_id = strchr(line, '\t')) == NULL || (f_name = strchr(f_id + 1, '\t')) == NULL)
+			continue;
+		*f_id++ = 0;
+		*f_name++ = 0;
+		f_name[strcspn(f_name, "\r")] = 0;
+
+		if (strcmp(line, filename) == 0)
+			found = 2;
+
+		else if (stem && strncmp(line, filename, stem) == 0)
+		{
+			// another game's file with the same start: the stem can't tell them apart
+			if (stem_hits && strcmp(id, f_id) != 0)
+				stem_ok = 0;
+			stem_hits++;
+		}
+		else
+			continue;
+
+		snprintf(id, id_size, "%s", f_id);
+		snprintf(name, name_size, "%s", f_name);
+	}
+	free(data);
+
+	if (found || (stem_hits && stem_ok))
+	{
+		LOG("Saves DB game for %s: %s (%s)", filename, id, name);
+		return 1;
+	}
+
+	return 0;
+}
+
 int get_save_details(const save_entry_t* save, char **details)
 {
 	// a save on a VMU / in a VMU image, or an external .DCI / .VMI file
@@ -1469,6 +1524,11 @@ int get_save_details(const save_entry_t* save, char **details)
 				((orig_blocks - ent.filesize) * 100 + orig_blocks / 2) / orig_blocks);
 		free(data);
 
+		// the Saves DB game (disc product number) the file belongs to, if it's known
+		char db_id[64], db_name[128], db_info[256] = "";
+		if (dc_savedb_game(ent.filename, db_id, sizeof(db_id), db_name, sizeof(db_name)))
+			snprintf(db_info, sizeof(db_info), "Disc ID: %s\nGame: %s\n", db_id, db_name);
+
 		asprintf(details, "%s%s\n----- Dreamcast VMU Save -----\n"
 			"File: %s\n"
 			"Title: %s\n"
@@ -1481,6 +1541,7 @@ int get_save_details(const save_entry_t* save, char **details)
 			"CRC: %s\n"
 			"Copy Protected: %s\n"
 			"Patch ID: %s\n"
+			"%s"
 			"%s",
 			save->path, (save->type == FILE_TYPE_VMS) ? save->dir_name : "",
 			ent.filename,
@@ -1496,6 +1557,7 @@ int get_save_details(const save_entry_t* save, char **details)
 			crc,
 			(ent.copyprotect == VMU_COPY_PROTECTED) ? "Yes" : "No",
 			save->title_id,
+			db_info,
 			vmzip_info);
 
 		return 1;

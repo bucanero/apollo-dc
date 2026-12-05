@@ -10,6 +10,19 @@ All notable changes to the `apollo-dc` project will be documented in this file. 
   - VMU saves: "Start local Web Server" in Bulk Save Management lists the VMU's saves with their icons, and downloads each one as `.DCI` or `.VMS` + `.VMI` from a web browser
   - Upload `.DCI` files, or `.VMI` + `.VMS` pairs, from the browser to the VMU (optionally replacing saves already on it)
   - Network Tools: "Local Web Server (full system access)" browses and downloads files from `/cd`, `/sd`, `/pc`, `/ram`, ...
+* FTP server backups, with a Broadband Adapter or LAN Adapter (same layout as the other Apollo platforms and the online Saves DB)
+  - Settings: "Set FTP Server URL" (e.g. `ftp://user:pass@192.168.0.10/folder/`) checks the connection
+  - VMU saves: "Upload save backup to FTP", and "Upload selected Saves to FTP" in Bulk Save Management, upload each save as a `.VMI` + `.VMS` zip
+  - A game's saves are kept together, under the disc ID (product number) of the Saves DB game they belong to (e.g. `SAKURA_1.SYS` and `SAKURA_1.007` in `HDR-0089`)
+  - FTP menu (main menu): lists the backups on the server, and imports them to a VMU like Saves DB saves
+* Settings: "Change Online Database URL" sets a custom online Saves DB (empty: no online Saves DB)
+* Save details show the disc ID (product number) and game of VMU saves the Saves DB knows
+
+### Changed
+
+* Saves DB games are listed by disc ID (product number, e.g. `MK-51064`, `T-1214M`), with regional releases kept apart
+* Save patches are named by disc ID (e.g. `T-1212N.savepatch`), and found from a save's VMU file name with `dctitleid.txt`
+* Settings use 3 VMU blocks (for the FTP server URL): settings saved by v1.0.0 are reset to the defaults once
 
 ## [v1.0.0](https://github.com/bucanero/apollo-dc/releases/tag/v1.0.0) - 2026-11-28
 

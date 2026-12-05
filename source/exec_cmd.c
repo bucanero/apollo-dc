@@ -1070,61 +1070,6 @@ static void _ftp_safe_name(char* str)
 			*str = '_';
 }
 
-/*
- * The Saves DB game a VMU save belongs to, from dcsavedb.txt (made by
- * tools/make_disc.sh: FILENAME<tab>GAME_ID<tab>Game name). The save's file name
- * is looked up, or else the part before the '.' (SAKURA_1.003 -> SAKURA_1.*), if
- * all the file names that start like it are the same game's.
- * Returns 1 and fills id and name, or 0.
- */
-static int _savedb_game(const char* filename, char* id, size_t id_size, char* name, size_t name_size)
-{
-	char *data, *line, *next, *f_id, *f_name;
-	const char* dot = strchr(filename, '.');
-	size_t stem = dot ? (size_t)(dot - filename + 1) : 0;    // "SAKURA_1." (with the dot)
-	int found = 0, stem_hits = 0, stem_ok = 1;
-
-	if ((data = readTextFile(APOLLO_DATA_PATH "dcsavedb.txt", NULL)) == NULL)
-		return 0;
-
-	for (line = data; line && *line && found < 2; line = next)
-	{
-		if ((next = strchr(line, '\n')) != NULL)
-			*next++ = 0;
-
-		if ((f_id = strchr(line, '\t')) == NULL || (f_name = strchr(f_id + 1, '\t')) == NULL)
-			continue;
-		*f_id++ = 0;
-		*f_name++ = 0;
-		f_name[strcspn(f_name, "\r")] = 0;
-
-		if (strcmp(line, filename) == 0)
-			found = 2;
-
-		else if (stem && strncmp(line, filename, stem) == 0)
-		{
-			// another game's file with the same start: the stem can't tell them apart
-			if (stem_hits && strcmp(id, f_id) != 0)
-				stem_ok = 0;
-			stem_hits++;
-		}
-		else
-			continue;
-
-		snprintf(id, id_size, "%s", f_id);
-		snprintf(name, name_size, "%s", f_name);
-	}
-	free(data);
-
-	if (found || (stem_hits && stem_ok))
-	{
-		LOG("Saves DB game for %s: %s (%s)", filename, id, name);
-		return 1;
-	}
-
-	return 0;
-}
-
 static int _upload_save_ftp(const save_entry_t* save)
 {
 	char base[320], remote[400], title_id[64], game[128], name[32], res[32], vmi[256], vms[256], zip[256], line[640];
@@ -1137,7 +1082,7 @@ static int _upload_save_ftp(const save_entry_t* save)
 
 	// the game's folder: its Saves DB game (so one game's saves stay together, as
 	// in the Saves DB), or else its title ID or its file name
-	if (!_savedb_game(save->dir_name, title_id, sizeof(title_id), game, sizeof(game)))
+	if (!dc_savedb_game(save->dir_name, title_id, sizeof(title_id), game, sizeof(game)))
 	{
 		snprintf(title_id, sizeof(title_id), "%s", (save->title_id && save->title_id[0]) ? save->title_id : save->dir_name);
 		snprintf(game, sizeof(game), "%s", save->name);
