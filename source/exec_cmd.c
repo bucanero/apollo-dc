@@ -2,7 +2,6 @@
 #include <string.h>
 #include <dirent.h>
 #include <time.h>
-#include <polarssl/md5.h>
 
 #include "saves.h"
 #include "menu.h"
@@ -15,7 +14,15 @@
 #include "vmzip.h"
 
 #include <ctype.h>
+#include <stdarg.h>
+#include <pthread.h>
+#include <dbglogger_web.h>
 #include <fat/fs_fat.h>
+
+// svpng() writes the PNG to memory (SVPNG_SIZE bytes)
+#define SVPNG_OUTPUT uint8_t** png
+#define SVPNG_PUT(u) (*(*png)++ = (uint8_t)(u))
+#include "svpng.h"
 
 static char host_buf[256];
 
@@ -129,171 +136,371 @@ static void extractArchive(const char* file_path)
 		show_message(_("Error: %s couldn't be extracted"), file_path);
 }
 
-/*
-static int webReqHandler(dWebRequest_t* req, dWebResponse_t* res, void* list)
+// ---------------------------------------------------------------------------
+// Web server
+// ---------------------------------------------------------------------------
+#define WEB_SERVER_PORT		8080
+
+// The bulk menu entry and its save list. Pages are made from the list alone;
+// the VMU is read only when a save (or its icon) is downloaded.
+typedef struct
 {
-	list_node_t *node;
-	save_entry_t *item;
+	const save_entry_t* bulk;
+	list_t* list;
+	int imported;		// saves uploaded to the VMU: the list must be re-read
+} web_vmu_t;
 
-	// http://ps3-ip:8080/
-	if (strcmp(req->resource, "/") == 0)
+// defined with the other VMU commands below
+static void vmu_safe_name(const char* name, char* out, size_t size);
+static int _import_dc_save(const char* file, const char* vmu_path, int overwrite);
+
+// Uploads are kept on the RAM disk until they're imported (it has no folders,
+// and a .VMI finds its .VMS by name in the same one)
+#define WEB_UPLOAD_PATH		APOLLO_LOCAL_CACHE
+#define WEB_UPLOAD_MAX		(1024*1024)
+#define WEB_UPLOAD_FILES	32
+
+#define WEB_PAGE_HEAD	"<!DOCTYPE html><html><head><meta charset=\"UTF-8\">" \
+	"<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><title>Apollo Save Tool</title>" \
+	"<style>h1, h2 { font-family: arial; } img { display: none; width: 64px; height: 64px; image-rendering: pixelated; }" \
+	" body, form { font-family: sans-serif; } form { margin: 20px 0; padding: 15px; background-color: #f3f3f3; display: inline-block; }" \
+	" table { border-collapse: collapse; margin: 25px 0; font-size: 0.9em; font-family: sans-serif; min-width: 400px; box-shadow: 0 0 20px rgba(0, 0, 0, 0.15); }" \
+	" table thead tr { background-color: #009879; color: #ffffff; text-align: left; } table th, td { padding: 12px 15px; }" \
+	" table tbody tr { border-bottom: 1px solid #dddddd; } table tbody tr:nth-of-type(even) { background-color: #f3f3f3; }" \
+	" table tbody tr:last-of-type { border-bottom: 2px solid #009879; } a { margin-right: 10px; }</style>" \
+	"<script>function show(id) { var im = document.getElementById('img' + id); im.src = '/ico/' + id + '/icon.png';" \
+	" im.style.display = 'block'; document.getElementById('btn' + id).style.display = 'none'; }</script>" \
+	"</head><body><h1>.:: Apollo Save Tool</h1>"
+
+// vmu_card keeps one open VMU image: one request at a time reads saves
+static pthread_mutex_t web_lock;
+
+// A 32x32 R,G,B,A icon as a PNG file in memory; frees `icon`
+static uint8_t* icon_to_png(uint8_t* icon, size_t* out_len)
+{
+	uint8_t *out, *p;
+
+	*out_len = SVPNG_SIZE(32, 32);
+	if ((p = out = malloc(*out_len)) != NULL)
+		svpng(&p, 32, 32, icon, 1);
+
+	free(icon);
+	return out;
+}
+
+// The .VMS / .VMI base name of the save at `idx`: 8 characters from its file
+// name, with a number when an earlier save in the list already took it
+static void web_vmu_resource(list_t* list, int idx, char* out)
+{
+	char (*names)[VMI_RESOURCE_LEN + 1];
+	list_node_t* node;
+	save_entry_t* item;
+	int j = 0;
+
+	strcpy(out, "VMUSAVE");
+	if ((names = calloc(idx + 1, sizeof(*names))) == NULL)
+		return;
+
+	for (node = list_head(list); j <= idx && (item = list_get(node)); node = list_next(node), j++)
 	{
-		uint64_t hash[2];
-		md5_context ctx;
+		char* res = names[j];
+		int n;
 
-		md5_starts(&ctx);
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node))
-			md5_update(&ctx, (uint8_t*) item->name, strlen(item->name));
+		if (item->type != FILE_TYPE_VMS)
+			continue;
 
-		md5_finish(&ctx, (uint8_t*) hash);
-		asprintf(&res->data, APOLLO_LOCAL_CACHE "web%016llx%016llx.html", hash[0], hash[1]);
+		for (n = 0; item->dir_name[n] && n < VMI_RESOURCE_LEN; n++)
+			res[n] = (isalnum((uint8_t)item->dir_name[n]) || item->dir_name[n] == '_' || item->dir_name[n] == '-') ? item->dir_name[n] : '_';
+		res[n] = 0;
 
-		if (file_exists(res->data) == SUCCESS)
-			return 1;
-
-		FILE* f = fopen(res->data, "w");
-		if (!f)
-			return 0;
-
-		fprintf(f, "<html><head><meta charset=\"UTF-8\"><style>h1, h2 { font-family: arial; } img { display: none; } table { border-collapse: collapse; margin: 25px 0; font-size: 0.9em; font-family: sans-serif; min-width: 400px; box-shadow: 0 0 20px rgba(0, 0, 0, 0.15); } table thead tr { background-color: #009879; color: #ffffff; text-align: left; } table th, td { padding: 12px 15px; } table tbody tr { border-bottom: 1px solid #dddddd; } table tbody tr:nth-of-type(even) { background-color: #f3f3f3; } table tbody tr:last-of-type { border-bottom: 2px solid #009879; }</style>");
-		fprintf(f, "<script language=\"javascript\">function show(sid,src){var im=document.getElementById('img'+sid);im.src=src;im.style.display='block';document.getElementById('btn'+sid).style.display='none';}</script>");
-		fprintf(f, "<title>Apollo Save Tool</title></head><body><h1>.:: Apollo Save Tool</h1><h2>Index of %s</h2><table><thead><tr><th>Name</th><th>Icon</th><th>Title ID</th><th>Folder</th><th>Location</th></tr></thead><tbody>", selected_entry->path);
-
-		int i = 0;
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node), i++)
+		for (int k = 1, dup = 1; dup && k < 100; k++)
 		{
-			if (item->type == FILE_TYPE_MENU || !(item->flags & (SAVE_FLAG_PS1|SAVE_FLAG_DC)))
-				continue;
+			dup = 0;
+			for (int i = 0; i < j && !dup; i++)
+				dup = (strcmp(names[i], res) == 0);
 
-			fprintf(f, "<tr><td><a href=\"/zip/%08d/%s_%s.zip\">%s</a></td>", i, item->title_id, item->dir_name, item->name);
-			fprintf(f, "<td><button type=\"button\" id=\"btn%d\" onclick=\"show(%d,'/icon/%08x/ICON0.PNG", i, i, i);
-			fprintf(f, "')\">Show Icon</button><img id=\"img%d\" alt=\"%s\" height=\"80\"></td>", i, item->name);
-			fprintf(f, "<td>%s</td>", item->title_id);
-			fprintf(f, "<td>%s</td>", item->dir_name);
-			fprintf(f, "<td>%.4s</td></tr>", item->path);
+			if (dup)
+				snprintf(res + (n > 6 ? 6 : n), 3, "%02d", k);
 		}
-
-		fprintf(f, "</tbody></table></body></html>");
-		fclose(f);
-		return 1;
 	}
 
-	// http://psp-ip:8080/PSP/games.txt
-	if (wildcard_match(req->resource, "/PSP/games.txt"))
+	if (names[idx][0])
+		strcpy(out, names[idx]);
+
+	free(names);
+}
+
+static int web_vmu_index(const web_vmu_t* web, web_response_t* res)
+{
+	char *buf = NULL, *esc, *name;
+	char fname[32], resource[VMI_RESOURCE_LEN + 1];
+	list_node_t* node;
+	save_entry_t* item;
+	size_t len = 0;
+	int i = 0;
+
+	esc = web_html_escape(web->bulk->title_id ? web->bulk->title_id : web->bulk->path);
+	web_printf(&buf, &len, WEB_PAGE_HEAD "<h2>%s</h2>"
+		"<form method=\"post\" action=\"/upload\" enctype=\"multipart/form-data\">"
+		"<p>Upload saves: .DCI files, or .VMI files with their .VMS</p>"
+		"<p><label><input type=\"checkbox\" name=\"overwrite\" value=\"1\"> Replace saves that are already on the VMU</label></p>"
+		"<input type=\"file\" name=\"saves\" multiple accept=\".dci,.vmi,.vms\"> <input type=\"submit\" value=\"Upload\"></form>"
+		"<table><thead><tr><th>Icon</th><th>Name</th><th>File</th><th>Download</th></tr></thead><tbody>",
+		esc ? esc : "");
+	free(esc);
+
+	for (node = list_head(web->list); buf && (item = list_get(node)); node = list_next(node), i++)
 	{
-		asprintf(&res->data, "%s%s", APOLLO_LOCAL_CACHE, "PSP_games.txt");
+		if (item->type != FILE_TYPE_VMS)
+			continue;
 
-		FILE* f = fopen(res->data, "w");
-		if (!f)
-			return 0;
+		vmu_safe_name(item->dir_name, fname, sizeof(fname));
+		web_vmu_resource(web->list, i, resource);
+		name = web_html_escape(item->name);
+		esc = web_html_escape(item->dir_name);
 
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node))
-		{
-			if (item->type == FILE_TYPE_MENU || !(item->flags & SAVE_FLAG_DC))
-				continue;
+		// icons load only when asked for: one request per save is a lot for the server
+		web_printf(&buf, &len, "<tr><td><button type=\"button\" id=\"btn%d\" onclick=\"show(%d)\">Show Icon</button><img id=\"img%d\" alt=\"\"></td>"
+			"<td>%s</td><td>%s</td>"
+			"<td><a href=\"/dci/%d/%s.DCI\" download>.DCI</a><a href=\"/vms/%d/%s.VMS\" download>.VMS</a><a href=\"/vmi/%d/%s.VMI\" download>.VMI</a></td></tr>",
+			i, i, i, name ? name : "", esc ? esc : "", i, fname, i, resource, i, resource);
 
-			fprintf(f, "%s=%s\n", item->title_id, item->name);
-		}
-
-		fclose(f);
-		return 1;
+		free(name);
+		free(esc);
 	}
 
-	// http://psp-ip:8080/PSP/BLUS12345/saves.txt
-	if (wildcard_match(req->resource, "/PSP/\?\?\?\?\?\?\?\?\?/saves.txt"))
+	if (!buf || !web_printf(&buf, &len, "</tbody></table><footer style=\"font-family: sans-serif; font-size: 0.8em; font-style: italic; color: #888888;\">Generated by <a href=\"https://github.com/bucanero/apollo-dc\">Apollo Save Tool v" APOLLO_VERSION "</a> - Dreamcast</footer></body></html>"))
 	{
-		asprintf(&res->data, "%sweb%.9s_saves.txt", APOLLO_LOCAL_CACHE, req->resource + 5);
-
-		FILE* f = fopen(res->data, "w");
-		if (!f)
-			return 0;
-
-		int i = 0;
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node), i++)
-		{
-			if (item->type == FILE_TYPE_MENU || !(item->flags & SAVE_FLAG_DC) || strncmp(item->title_id, req->resource + 5, 9))
-				continue;
-
-			fprintf(f, "%08d.zip=(%s) %s\n", i, item->dir_name, item->name);
-		}
-
-		fclose(f);
-		return 1;
-	}
-
-	// http://ps3-ip:8080/zip/00000000/CUSA12345_DIR-NAME.zip
-	// http://psp-ip:8080/PSP/BLUS12345/00000000.zip
-	if (wildcard_match(req->resource, "/zip/\?\?\?\?\?\?\?\?/\?\?\?\?\?\?\?\?\?_*.zip") ||
-		wildcard_match(req->resource, "/PSP/\?\?\?\?\?\?\?\?\?/*.zip"))
-	{
-		char *base, *path;
-		int id = 0;
-
-		sscanf(req->resource + (strncmp(req->resource, "/PSP", 4) == 0 ? 15 : 5), "%08d", &id);
-		item = list_get_item(list, id);
-		asprintf(&res->data, "%s%s_%s.zip", APOLLO_LOCAL_CACHE, item->title_id, item->dir_name);
-
-		base = strdup(item->path);
-		path = strdup(item->path);
-		*strrchr(base, '/') = 0;
-		*strrchr(base, '/') = 0;
-
-		id = zip_directory(base, path, res->data);
-
-		free(base);
-		free(path);
-		return id;
-	}
-
-	// http://psp-ip:8080/PSP/BLUS12345/ICON0.PNG
-	if (wildcard_match(req->resource, "/PSP/\?\?\?\?\?\?\?\?\?/ICON0.PNG"))
-	{
-		for (node = list_head(list); (item = list_get(node)); node = list_next(node))
-		{
-			if (item->type == FILE_TYPE_MENU || !(item->flags & SAVE_FLAG_DC) || strncmp(item->title_id, req->resource + 5, 9))
-				continue;
-
-			asprintf(&res->data, "%sICON0.PNG", item->path);
-			return (file_exists(res->data) == SUCCESS);
-		}
-
+		free(buf);
 		return 0;
 	}
 
-	// http://vita-ip:8080/icon/00000000/ICON0.PNG
-	if (wildcard_match(req->resource, "/icon/\?\?\?\?\?\?\?\?/ICON0.PNG"))
+	snprintf(res->type, sizeof(res->type), ".html");
+	res->data = buf;
+	res->size = len;
+
+	return 1;
+}
+
+static int has_ext(const char* name, const char* ext)
+{
+	size_t nl = strlen(name), el = strlen(ext);
+
+	return (nl > el && strcasecmp(name + nl - el, ext) == 0);
+}
+
+// POST /upload: .DCI / .VMI + .VMS files, imported to the VMU once all are in
+static int web_vmu_upload(web_vmu_t* web, web_request_t* req, web_response_t* res)
+{
+	char saved[WEB_UPLOAD_FILES][64], path[256], fname[64], val[8];
+	char *buf = NULL, *esc;
+	size_t len = 0;
+	web_part_t part;
+	int ret = 0, count = 0, overwrite = 0;
+
+	esc = web_html_escape(web->bulk->title_id ? web->bulk->title_id : web->bulk->path);
+	web_printf(&buf, &len, WEB_PAGE_HEAD "<h2>Upload to %s</h2><ul>", esc ? esc : "");
+	free(esc);
+
+	if (req->content_length > WEB_UPLOAD_MAX)
 	{
-		int id = 0;
-
-		sscanf(req->resource + 6, "%08x", &id);
-		item = list_get_item(list, id);
-		asprintf(&res->data, "%sICON0.PNG", item->path);
-
-		return (file_exists(res->data) == SUCCESS);
+		web_printf(&buf, &len, "<li>Error: the upload is larger than %d KB</li>", WEB_UPLOAD_MAX / 1024);
+		goto done;
 	}
 
-	return 0;
+	// the files go to the RAM disk first: a .VMI needs its .VMS, which may come after it
+	while ((ret = web_multipart_next(req, &part)) == 1)
+	{
+		if (strcmp(part.name, "overwrite") == 0)
+		{
+			int n = web_multipart_read(req, val, sizeof(val) - 1);
+
+			val[n > 0 ? n : 0] = 0;
+			overwrite = (strcmp(val, "1") == 0);
+			continue;
+		}
+
+		if (!part.filename[0])
+			continue;
+
+		vmu_safe_name(part.filename, fname, sizeof(fname));
+		esc = web_html_escape(fname);
+
+		if (!has_ext(fname, ".DCI") && !has_ext(fname, ".VMI") && !has_ext(fname, ".VMS"))
+			web_printf(&buf, &len, "<li>%s: not a .DCI, .VMI or .VMS file</li>", esc);
+		else if (count == WEB_UPLOAD_FILES)
+			web_printf(&buf, &len, "<li>%s: skipped, more than %d files</li>", esc, WEB_UPLOAD_FILES);
+		else
+		{
+			snprintf(path, sizeof(path), WEB_UPLOAD_PATH "%s", fname);
+			if (web_multipart_save(req, path))
+				snprintf(saved[count++], sizeof(saved[0]), "%s", fname);
+			else
+				web_printf(&buf, &len, "<li>%s: upload failed</li>", esc);
+		}
+		free(esc);
+	}
+
+	if (ret < 0)
+		web_printf(&buf, &len, "<li>Error: the upload was cut short, or isn't a file upload form</li>");
+
+	pthread_mutex_lock(&web_lock);
+	for (int i = 0; i < count; i++)
+	{
+		if (has_ext(saved[i], ".VMS"))
+			continue;
+
+		snprintf(path, sizeof(path), WEB_UPLOAD_PATH "%s", saved[i]);
+		esc = web_html_escape(saved[i]);
+
+		switch (_import_dc_save(path, web->bulk->path, overwrite))
+		{
+		case 1:
+			web_printf(&buf, &len, "<li>%s: imported</li>", esc);
+			web->imported++;
+			break;
+
+		case -1:
+			web_printf(&buf, &len, "<li>%s: skipped, the save is already on the VMU</li>", esc);
+			break;
+
+		default:
+			web_printf(&buf, &len, "<li>%s: import failed (not a valid save, its .VMS is missing, or not enough free blocks)</li>", esc);
+			break;
+		}
+		free(esc);
+	}
+	pthread_mutex_unlock(&web_lock);
+
+	for (int i = 0; i < count; i++)
+	{
+		snprintf(path, sizeof(path), WEB_UPLOAD_PATH "%s", saved[i]);
+		remove(path);
+	}
+
+done:
+	if (!buf || !web_printf(&buf, &len, "</ul><p>The Dreamcast shows new saves after the web server is stopped.</p>"
+		"<p><a href=\"/\">Back to the save list</a></p></body></html>"))
+	{
+		free(buf);
+		return 0;
+	}
+
+	snprintf(res->type, sizeof(res->type), ".html");
+	res->data = buf;
+	res->size = len;
+	return 1;
 }
-*/
-static void enableWebServer(dWebReqHandler_t handler, void* data, int port)
+
+// http://dc-ip:8080/                     save list
+// http://dc-ip:8080/dci/<n>/<name>.DCI   save <n> as .DCI
+// http://dc-ip:8080/vms/<n>/<name>.VMS   save <n> as .VMS (with the .VMI below)
+// http://dc-ip:8080/vmi/<n>/<name>.VMI
+// http://dc-ip:8080/ico/<n>/icon.png     save <n>'s icon
+// POST http://dc-ip:8080/upload          .DCI / .VMI + .VMS files to import
+static int webVmuHandler(web_request_t* req, web_response_t* res, void* usr_data)
 {
-/*
-	union SceNetApctlInfo ip_info;
+	web_vmu_t* web = usr_data;
+	save_entry_t* item;
+	uint8_t raw[VMUDEV_DIRENT_SIZE];
+	uint8_t *data, *out = NULL;
+	vmu_dirent_t ent;
+	vms_header_t vms;
+	char kind[4];
+	size_t len, olen = 0;
+	int id, ok;
+
+	if (req->method == WEB_METHOD_POST)
+		return (strcmp(req->resource, "/upload") == 0) ? web_vmu_upload(web, req, res) : 0;
+
+	if (strcmp(req->resource, "/") == 0 || strcmp(req->resource, "/index.html") == 0)
+		return web_vmu_index(web, res);
+
+	if (sscanf(req->resource, "/%3[a-z]/%d/", kind, &id) != 2 || id < 0 ||
+		(item = list_get_item(web->list, id)) == NULL || item->type != FILE_TYPE_VMS ||
+		(strcmp(kind, "dci") && strcmp(kind, "vms") && strcmp(kind, "vmi") && strcmp(kind, "ico")))
+		return 0;
+
+	if (strcmp(kind, "ico") == 0)
+	{
+		uint8_t* icon;
+
+		pthread_mutex_lock(&web_lock);
+		icon = get_vmu_save_icon(item);
+		pthread_mutex_unlock(&web_lock);
+
+		if (!icon || (out = icon_to_png(icon, &olen)) == NULL)
+			return 0;
+
+		snprintf(res->type, sizeof(res->type), ".png");
+		res->data = (char*) out;
+		res->size = olen;
+		return 1;
+	}
+
+	pthread_mutex_lock(&web_lock);
+	ok = vmucard_read(item->path, item->dir_name, raw, &data, &len);
+	pthread_mutex_unlock(&web_lock);
+
+	if (!ok)
+		return 0;
+
+	vmu_dirent_decode(raw, &ent);
+
+	if (strcmp(kind, "dci") == 0)
+	{
+		if (dci_encode(&ent, data, len, &out, &olen) != 0)
+			out = NULL;
+	}
+	else if (strcmp(kind, "vms") == 0)
+	{
+		// the response takes the file's data
+		out = data;
+		olen = len;
+		data = NULL;
+	}
+	else if (strcmp(kind, "vmi") == 0)
+	{
+		char resource[VMI_RESOURCE_LEN + 1];
+
+		web_vmu_resource(web->list, id, resource);
+		if ((out = malloc(VMI_SIZE)) != NULL)
+		{
+			vmi_encode(&ent, resource, (vms_parse(data, len, vms_header_offset(&ent), &vms) == 0) ? vms.desc_dc : "",
+				"Apollo Save Tool (DC)", (uint32_t) len, out);
+			olen = VMI_SIZE;
+		}
+	}
+
+	free(data);
+	if (!out)
+		return 0;
+
+	snprintf(res->type, sizeof(res->type), ".%s", kind);
+	res->data = (char*) out;
+	res->size = olen;
+	return 1;
+}
+
+static void enableWebServer(web_handler_t handler, void* data, int port)
+{
+	char ip[16] = "";
 
 	if (!network_up())
-		return;
-
-	memset(&ip_info, 0, sizeof(ip_info));
-	sceNetApctlGetInfo(PSP_NET_APCTL_INFO_IP, &ip_info);
-	LOG("Starting local web server %s:%d ...", ip_info.ip, port);
-
-	if (dbg_webserver_start(port, handler, data))
 	{
-		show_message("%s http://%s:%d\n%s", _("Web Server on"), ip_info.ip, port, _("Press OK to stop the Server."));
-		dbg_webserver_stop();
+		show_message("%s\n\n%s", _("Error! No network connection"), _("A Broadband Adapter or LAN Adapter is needed"));
+		return;
+	}
+
+	network_get_ip(ip, sizeof(ip));
+	LOG("Starting local web server %s:%d ...", ip, port);
+
+	if (web_server_start(port, handler, data))
+	{
+		show_message("%s\nhttp://%s:%d/\n\n%s", _("Web Server on:"), ip, port, _("Press OK to stop the Server."));
+		web_server_stop();
 	}
 	else show_message(_("Error starting Web Server!"));
-*/
 }
 
 static void* dc_host_callback(int id, uint32_t* size)
@@ -1260,7 +1467,17 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 			break;
 
 		case CMD_SAVE_WEBSERVER:
-//			enableWebServer(webReqHandler, ((void**)selected_entry->dir_name)[0], 8080);
+			{
+				web_vmu_t web = { selected_entry, ((void**)selected_entry->dir_name)[0], 0 };
+
+				pthread_mutex_init(&web_lock, NULL);
+				enableWebServer(webVmuHandler, &web, WEB_SERVER_PORT);
+				pthread_mutex_destroy(&web_lock);
+
+				// saves were uploaded: re-read the list
+				if (web.imported)
+					selected_entry->flags |= SAVE_FLAG_UPDATED;
+			}
 			code->activated = 0;
 			break;
 
@@ -1275,7 +1492,14 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 			break;
 
 		case CMD_NET_WEBSERVER:
-//			enableWebServer(dbg_simpleWebServerHandler, NULL, 8080);
+			{
+				// storage only: not KOS' /dev, /pty or /sock
+				static const char* dc_mounts[] = { "/cd", "/sd", "/pc", "/ram", "/vmu", NULL };
+
+				web_set_root_devices(dc_mounts);
+				enableWebServer(web_simple_handler, NULL, WEB_SERVER_PORT);
+				web_set_root_devices(NULL);
+			}
 			code->activated = 0;
 			break;
 

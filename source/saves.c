@@ -856,8 +856,8 @@ int ReadBackupCodes(save_entry_t * bup)
 		bup->codes = list_alloc();
 		// asks for the URL with the on-screen keyboard, and saves the file to the root of the storage picked
 		_addStorageCommand(bup->codes, CHAR_ICON_NET " ", _("URL link Downloader (http, https, ftp, ftps)"), _("Download to"), CMD_URL_DOWNLOAD, 0);
-//		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
-//		list_append(bup->codes, cmd);
+		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
+		list_append(bup->codes, cmd);
 		return list_count(bup->codes);
 
 	default:
@@ -1211,6 +1211,10 @@ list_t * ReadUserList(const char* userPath)
 	_addVmuCopyCommand(item->codes, CHAR_ICON_COPY " ", device ? _("Copy all Saves to another VMU") : _("Copy all Saves to a VMU"), _("Copy to"), CMD_COPY_ALL_SAVES_HDD, userPath);
 	_addStorageCommand(item->codes, CHAR_ICON_COPY " ", _("Export selected Saves to .DCI"), _("Export .DCI to"), CMD_COPY_SAVES_USB, FILE_TYPE_DCI);
 	_addStorageCommand(item->codes, CHAR_ICON_COPY " ", _("Export all Saves to .DCI"), _("Export .DCI to"), CMD_COPY_ALL_SAVES_USB, FILE_TYPE_DCI);
+
+	// share the saves over the network: .DCI / .VMS + .VMI downloads from a web browser
+	cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Start local Web Server"), CMD_SAVE_WEBSERVER);
+	list_append(item->codes, cmd);
 
 	if (device)
 	{

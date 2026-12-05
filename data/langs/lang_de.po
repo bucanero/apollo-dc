@@ -735,3 +735,20 @@ msgstr "URL-Downloader (http, https, ftp, ftps)"
 #: saves.c:858
 msgid "Download to"
 msgstr "Herunterladen nach"
+
+#: saves.c:1111
+1216
+msgid "Start local Web Server"
+msgstr "Lokalen Webserver starten"
+
+#: exec_cmd.c:867
+msgid "Web Server on:"
+msgstr "Webserver auf:"
+
+#: exec_cmd.c:867
+msgid "Press OK to stop the Server."
+msgstr "OK drücken, um den Server zu stoppen."
+
+#: exec_cmd.c:871
+msgid "Error starting Web Server!"
+msgstr "Fehler beim Starten des Webservers!"
