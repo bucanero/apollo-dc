@@ -427,7 +427,8 @@ void update_db_path(char* path)
 		}
 	}
 
-	if (network_up())
+	// no online Saves DB without a URL (Settings > Change Online Database URL)
+	if (apollo_config.save_db[0] && network_up())
 	{
 		static char custom[128];
 

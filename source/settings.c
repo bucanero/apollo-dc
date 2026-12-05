@@ -123,8 +123,8 @@ void clearcache_callback(int sel)
 }
 
 /*
- * Asks for the online Saves DB URL (empty: the default, apollo-saves). The
- * cached database files and the loaded list belong to the old one: they go.
+ * Asks for the online Saves DB URL (empty: no online Saves DB). The cached
+ * database files and the loaded list belong to the old one: they go.
  */
 void db_url_callback(int sel)
 {
@@ -135,10 +135,7 @@ void db_url_callback(int sel)
 	if (!osk_dialog_get_text(_("Enter the Online Database URL"), tmp, sizeof(tmp)))
 		return;
 
-	if (!tmp[0])
-		snprintf(tmp, sizeof(tmp), "%s", ONLINE_URL);
-
-	else if (tmp[strlen(tmp) - 1] != '/')
+	if (tmp[0] && tmp[strlen(tmp) - 1] != '/')
 	{
 		if (strlen(tmp) >= sizeof(tmp) - 1)
 		{
