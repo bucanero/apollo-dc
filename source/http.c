@@ -70,6 +70,17 @@ int network_up(void)
 	return HTTP_SUCCESS;
 }
 
+// The Dreamcast's IP address ("192.168.1.10"), once the network is up
+int network_get_ip(char* ip, size_t len)
+{
+	if (net_state <= 0 || !net_default_dev)
+		return 0;
+
+	snprintf(ip, len, "%d.%d.%d.%d", net_default_dev->ip_addr[0], net_default_dev->ip_addr[1],
+		net_default_dev->ip_addr[2], net_default_dev->ip_addr[3]);
+	return 1;
+}
+
 int http_init(void)
 {
 	return HTTP_SUCCESS;

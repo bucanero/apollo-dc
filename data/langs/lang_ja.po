@@ -735,3 +735,20 @@ msgstr "URLリンクダウンローダー (http, https, ftp, ftps)"
 #: saves.c:858
 msgid "Download to"
 msgstr "ダウンロード先"
+
+#: saves.c:1111
+1216
+msgid "Start local Web Server"
+msgstr "ローカルWebサーバーを起動"
+
+#: exec_cmd.c:867
+msgid "Web Server on:"
+msgstr "Webサーバーが稼働中:"
+
+#: exec_cmd.c:867
+msgid "Press OK to stop the Server."
+msgstr "サーバーを停止するには、OKを押してください。"
+
+#: exec_cmd.c:871
+msgid "Error starting Web Server!"
+msgstr "Webサーバーの起動中にエラーが発生しました!"
