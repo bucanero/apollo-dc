@@ -736,8 +736,7 @@ msgstr "Downloader di link URL (http, https, ftp, ftps)"
 msgid "Download to"
 msgstr "Scarica su"
 
-#: saves.c:1111
-1216
+#: saves.c:1111 saves.c:1216
 msgid "Start local Web Server"
 msgstr "Avvia Web Server locale"
 
@@ -752,3 +751,87 @@ msgstr "Premere OK per fermare il Server."
 #: exec_cmd.c:871
 msgid "Error starting Web Server!"
 msgstr "Errore nell'avvio del Web Server!"
+
+#: settings.c:52
+msgid "Set FTP Server URL"
+msgstr "Imposta URL del server FTP"
+
+#: settings.c:132
+msgid "Enter the FTP server URL"
+msgstr "Inserisci l'URL del server FTP"
+
+#: settings.c:138
+msgid "Error! The URL is too long"
+msgstr "Errore! L'URL è troppo lungo"
+
+#: settings.c:145
+msgid "FTP server URL cleared"
+msgstr "URL del server FTP cancellato"
+
+#: settings.c:184
+msgid "FTP server URL changed to:"
+msgstr "URL del server FTP cambiato in:"
+
+#: settings.c:186
+msgid "Error! Couldn't connect to FTP server"
+msgstr "Errore! Impossibile connettersi al server FTP"
+
+#: settings.c:186
+msgid "Check debug logs for more information"
+msgstr "Controlla il log di debug per maggiori informazioni"
+
+#: main.c:519
+msgid "FTP Server"
+msgstr "Server FTP"
+
+#: exec_cmd.c:1197 menu_main.c:275
+msgid "No FTP Server URL set"
+msgstr "Nessun URL del server FTP impostato"
+
+#: exec_cmd.c:1197 menu_main.c:275
+msgid "Set it in Settings > Set FTP Server URL"
+msgstr "Impostalo in Impostazioni > Imposta URL del server FTP"
+
+#: saves.c:658
+msgid "Upload save backup to FTP"
+msgstr "Carica backup del salvataggio su FTP"
+
+#: saves.c:1235
+msgid "Upload selected Saves to FTP"
+msgstr "Carica i salvataggi selezionati su FTP"
+
+#: exec_cmd.c:1214
+msgid "Do you want to upload %s?"
+msgstr "Vuoi caricare %s?"
+
+#: exec_cmd.c:1223
+msgid "Save successfully uploaded:"
+msgstr "Salvataggio caricato con successo:"
+
+#: exec_cmd.c:1225
+msgid "Error! Couldn't upload save:"
+msgstr "Errore! Impossibile caricare il salvataggio:"
+
+#: exec_cmd.c:1235
+msgid "Do you want to upload the selected saves to FTP?"
+msgstr "Vuoi caricare i salvataggi selezionati su FTP?"
+
+#: exec_cmd.c:1252
+msgid "No saves selected"
+msgstr "Nessun salvataggio selezionato"
+
+#: exec_cmd.c:1254
+msgid "Saves uploaded to FTP"
+msgstr "Salvataggi caricati su FTP"
+
+#: settings.c:52
+msgid "Change Online Database URL"
+msgstr "Cambia URL del database online"
+
+#: settings.c:135
+msgid "Enter the Online Database URL"
+msgstr "Inserisci l'URL del database online"
+
+#: settings.c:166
+msgid "Online database URL changed to:"
+msgstr "URL del database online cambiato in:"

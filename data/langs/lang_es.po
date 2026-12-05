@@ -736,8 +736,7 @@ msgstr "Descargador de Enlaces URL (http, https, ftp, ftps)"
 msgid "Download to"
 msgstr "Descargar a"
 
-#: saves.c:1111
-1216
+#: saves.c:1111 saves.c:1216
 msgid "Start local Web Server"
 msgstr "Iniciar Servidor Web Local"
 
@@ -752,3 +751,87 @@ msgstr "Presione OK para detener el Servidor."
 #: exec_cmd.c:871
 msgid "Error starting Web Server!"
 msgstr "¡Error iniciando Servidor Web!"
+
+#: settings.c:52
+msgid "Set FTP Server URL"
+msgstr "Configurar URL del servidor FTP"
+
+#: settings.c:132
+msgid "Enter the FTP server URL"
+msgstr "Ingrese la URL del servidor FTP"
+
+#: settings.c:138
+msgid "Error! The URL is too long"
+msgstr "¡Error! La URL es demasiado larga"
+
+#: settings.c:145
+msgid "FTP server URL cleared"
+msgstr "URL del servidor FTP borrada"
+
+#: settings.c:184
+msgid "FTP server URL changed to:"
+msgstr "URL del servidor FTP cambiada a:"
+
+#: settings.c:186
+msgid "Error! Couldn't connect to FTP server"
+msgstr "¡Error! No se pudo conectar al servidor FTP"
+
+#: settings.c:186
+msgid "Check debug logs for more information"
+msgstr "Revise el registro de depuración para más información"
+
+#: main.c:519
+msgid "FTP Server"
+msgstr "Servidor FTP"
+
+#: exec_cmd.c:1197 menu_main.c:275
+msgid "No FTP Server URL set"
+msgstr "No hay URL de servidor FTP configurada"
+
+#: exec_cmd.c:1197 menu_main.c:275
+msgid "Set it in Settings > Set FTP Server URL"
+msgstr "Configúrela en Configuración > Configurar URL del servidor FTP"
+
+#: saves.c:658
+msgid "Upload save backup to FTP"
+msgstr "Subir copia de seguridad de la partida al FTP"
+
+#: saves.c:1235
+msgid "Upload selected Saves to FTP"
+msgstr "Subir partidas seleccionadas al FTP"
+
+#: exec_cmd.c:1214
+msgid "Do you want to upload %s?"
+msgstr "¿Desea subir %s?"
+
+#: exec_cmd.c:1223
+msgid "Save successfully uploaded:"
+msgstr "Partida subida exitosamente:"
+
+#: exec_cmd.c:1225
+msgid "Error! Couldn't upload save:"
+msgstr "¡Error! No se pudo subir la partida:"
+
+#: exec_cmd.c:1235
+msgid "Do you want to upload the selected saves to FTP?"
+msgstr "¿Desea subir las partidas seleccionadas al FTP?"
+
+#: exec_cmd.c:1252
+msgid "No saves selected"
+msgstr "No hay partidas seleccionadas"
+
+#: exec_cmd.c:1254
+msgid "Saves uploaded to FTP"
+msgstr "Partidas subidas al FTP"
+
+#: settings.c:52
+msgid "Change Online Database URL"
+msgstr "Cambiar URL de la base de datos online"
+
+#: settings.c:135
+msgid "Enter the Online Database URL"
+msgstr "Ingrese la URL de la base de datos online"
+
+#: settings.c:166
+msgid "Online database URL changed to:"
+msgstr "URL de la base de datos online cambiada a:"
