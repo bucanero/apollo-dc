@@ -244,7 +244,11 @@ int ftp_upload(const char* local_file, const char* url, const char* filename, in
 int ftp_append(const char* local_file, const char* url, const char* filename);
 const char* url_to_display(const char* url, char* buf, size_t size);
 int ftp_can_upload(const save_entry_t* save);
-int dc_savedb_game(const char* filename, char* id, size_t id_size, char* name, size_t name_size);
+// the Saves DB folder of all VMU mini-games
+#define SAVEDB_MINIGAMES_ID     "minigames"
+#define SAVEDB_MINIGAMES_NAME   "VMU Mini Games"
+
+int dc_savedb_game(const char* filename, int vmu_game, char* id, size_t id_size, char* name, size_t name_size);
 
 int extract_7zip(const char* zip_file, const char* dest_path);
 int extract_rar(const char* rar_file, const char* dest_path);

@@ -1082,7 +1082,7 @@ static int _upload_save_ftp(const save_entry_t* save)
 
 	// the game's folder: its Saves DB game (so one game's saves stay together, as
 	// in the Saves DB), or else its title ID or its file name
-	if (!dc_savedb_game(save->dir_name, title_id, sizeof(title_id), game, sizeof(game)))
+	if (!dc_savedb_game(save->dir_name, save->flags & SAVE_FLAG_VMU_GAME, title_id, sizeof(title_id), game, sizeof(game)))
 	{
 		snprintf(title_id, sizeof(title_id), "%s", (save->title_id && save->title_id[0]) ? save->title_id : save->dir_name);
 		snprintf(game, sizeof(game), "%s", save->name);

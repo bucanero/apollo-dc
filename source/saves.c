@@ -4,6 +4,8 @@
 #include <unistd.h>
 #include <time.h>
 #include <dirent.h>
+#include <stdint.h>
+#include <zlib.h>
 
 #include "saves.h"
 #include "common.h"
@@ -1423,57 +1425,110 @@ const char* url_to_display(const char* url, char* buf, size_t size)
 	return buf;
 }
 
-/*
- * The Saves DB game a VMU save belongs to, from dcsavedb.txt (made by
- * tools/make_disc.sh: FILENAME<tab>GAME_ID<tab>Game name). The save's file name
- * is looked up, or else the part before the '.' (SAKURA_1.003 -> SAKURA_1.*), if
- * all the file names that start like it are the same game's.
- * Returns 1 and fills id and name, or 0.
- */
-int dc_savedb_game(const char* filename, char* id, size_t id_size, char* name, size_t name_size)
+typedef struct
 {
-	char *data, *line, *next, *f_id, *f_name;
-	const char* dot = strchr(filename, '.');
-	size_t stem = dot ? (size_t)(dot - filename + 1) : 0;    // "SAKURA_1." (with the dot)
-	int found = 0, stem_hits = 0, stem_ok = 1;
+	const char* pattern;
+	const char* id;
+	const char* name;
+} savedb_entry_t;
 
-	if ((data = readTextFile(APOLLO_DATA_PATH "dcsavedb.txt", NULL)) == NULL)
-		return 0;
+/*
+ * The Saves DB file name index built into the app (tools/gen_savedb.py makes
+ * data/dcsavedb.txt, CMakeLists.txt zlib-compresses it): PATTERN<tab>GAME_ID<tab>Game name
+ * lines, most specific first. Unpacked on first use and kept; *count is 0 if it
+ * can't be unpacked.
+ */
+static const savedb_entry_t* savedb_index(int* count)
+{
+	extern const uint8_t binary_data_dcsavedb_z_start[];
+	extern const uint8_t binary_data_dcsavedb_z_size;
+	static savedb_entry_t* entries = NULL;
+	static int entry_count = 0, tried = 0;
+	const uint8_t* z = binary_data_dcsavedb_z_start;
+	char *text, *line, *next, *id, *name;
+	uLongf size;
+	int lines = 0;
 
-	for (line = data; line && *line && found < 2; line = next)
+	*count = entry_count;
+	if (tried)
+		return entries;
+
+	tried = 1;
+	// 4-byte little-endian text size, then the zlib data
+	size = z[0] | (z[1] << 8) | (z[2] << 16) | ((uLongf) z[3] << 24);
+	if ((text = malloc(size + 1)) == NULL)
+		return NULL;
+
+	if (uncompress((Bytef*) text, &size, z + 4, (uLong)(uintptr_t) &binary_data_dcsavedb_z_size - 4) != Z_OK)
+	{
+		LOG("Error unpacking the Saves DB index");
+		free(text);
+		return NULL;
+	}
+	text[size] = 0;
+
+	for (line = text; *line; line++)
+		lines += (*line == '\n');
+
+	// the entries point into text, which is kept
+	if ((entries = malloc((lines + 1) * sizeof(savedb_entry_t))) == NULL)
+	{
+		free(text);
+		return NULL;
+	}
+
+	for (line = text; *line; line = next)
 	{
 		if ((next = strchr(line, '\n')) != NULL)
 			*next++ = 0;
-
-		if ((f_id = strchr(line, '\t')) == NULL || (f_name = strchr(f_id + 1, '\t')) == NULL)
-			continue;
-		*f_id++ = 0;
-		*f_name++ = 0;
-		f_name[strcspn(f_name, "\r")] = 0;
-
-		if (strcmp(line, filename) == 0)
-			found = 2;
-
-		else if (stem && strncmp(line, filename, stem) == 0)
-		{
-			// another game's file with the same start: the stem can't tell them apart
-			if (stem_hits && strcmp(id, f_id) != 0)
-				stem_ok = 0;
-			stem_hits++;
-		}
 		else
+			next = line + strlen(line);
+
+		if ((id = strchr(line, '\t')) == NULL || (name = strchr(id + 1, '\t')) == NULL)
 			continue;
+		*id++ = 0;
+		*name++ = 0;
 
-		snprintf(id, id_size, "%s", f_id);
-		snprintf(name, name_size, "%s", f_name);
+		entries[entry_count].pattern = line;
+		entries[entry_count].id = id;
+		entries[entry_count].name = name;
+		entry_count++;
 	}
-	free(data);
 
-	if (found || (stem_hits && stem_ok))
+	LOG("Saves DB index: %d file names/patterns", entry_count);
+	*count = entry_count;
+	return entries;
+}
+
+/*
+ * The Saves DB game a VMU save belongs to: VMU mini-games (vmu_game: the VMU
+ * game file type) are all in the Saves DB's "minigames" folder; other saves
+ * are looked up in the built-in index (see savedb_index): the first line whose
+ * pattern matches the save's file name (SAKURA_1.003 -> SAKURA_1.???,
+ * CARRIER__004 -> CARRIER__???).
+ * Returns 1 and fills id and name, or 0.
+ */
+int dc_savedb_game(const char* filename, int vmu_game, char* id, size_t id_size, char* name, size_t name_size)
+{
+	int i, count;
+	const savedb_entry_t* entries;
+
+	if (vmu_game)
 	{
-		LOG("Saves DB game for %s: %s (%s)", filename, id, name);
+		snprintf(id, id_size, "%s", SAVEDB_MINIGAMES_ID);
+		snprintf(name, name_size, "%s", SAVEDB_MINIGAMES_NAME);
 		return 1;
 	}
+
+	entries = savedb_index(&count);
+	for (i = 0; i < count; i++)
+		if (wildcard_match_icase(filename, entries[i].pattern))
+		{
+			snprintf(id, id_size, "%s", entries[i].id);
+			snprintf(name, name_size, "%s", entries[i].name);
+			LOG("Saves DB game for %s: %s (%s)", filename, id, name);
+			return 1;
+		}
 
 	return 0;
 }
@@ -1526,7 +1581,7 @@ int get_save_details(const save_entry_t* save, char **details)
 
 		// the Saves DB game (disc product number) the file belongs to, if it's known
 		char db_id[64], db_name[128], db_info[256] = "";
-		if (dc_savedb_game(ent.filename, db_id, sizeof(db_id), db_name, sizeof(db_name)))
+		if (dc_savedb_game(ent.filename, ent.filetype == VMU_FILE_GAME, db_id, sizeof(db_id), db_name, sizeof(db_name)))
 			snprintf(db_info, sizeof(db_info), "Disc ID: %s\nGame: %s\n", db_id, db_name);
 
 		asprintf(details, "%s%s\n----- Dreamcast VMU Save -----\n"

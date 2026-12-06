@@ -17,6 +17,8 @@ All notable changes to the `apollo-dc` project will be documented in this file. 
   - FTP menu (main menu): lists the backups on the server, and imports them to a VMU like Saves DB saves
 * Settings: "Change Online Database URL" sets a custom online Saves DB (empty: no online Saves DB)
 * Save details show the disc ID (product number) and game of VMU saves the Saves DB knows
+* The Saves DB file name index (VMU save name -> disc ID and game) is built into the app, so the ELF works without the disc too
+  - VMU mini-games are found by their file type, as the Saves DB's VMU Mini Games
 
 ### Changed
 
