@@ -3,6 +3,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <sys/stat.h>
+#include <time.h>
 #include <dirent.h>
 //#define _UNIX
 //#include <unrar.h>
@@ -67,26 +68,26 @@ void walk_zip_directory(const char* startdir, const char* inputdir, struct zip *
 	closedir(dp);
 }
 
-int zip_directory(const char* basedir, const char* inputdir, const char* output_filename)
+// The zip is built in memory, then written to the file in one go
+static struct zip* zip_mem_open(zip_source_t** zsmem)
 {
-    int ret;
+	struct zip* archive;
+
+	*zsmem = zip_source_buffer_create(0, 0, 0, NULL);
+	zip_source_keep(*zsmem); // zip_close will free source, but we want to use its content
+	archive = zip_open_from_source(*zsmem, ZIP_TRUNCATE, NULL);
+
+	if (!archive)
+		zip_source_free(*zsmem);
+
+	return archive;
+}
+
+static int zip_mem_close(struct zip* archive, zip_source_t* zsmem, const char* output_filename)
+{
+	int ret = zip_close(archive);
 	zip_int64_t sz;
 	uint8_t* outbuf;
-	struct zip* archive;
-	zip_source_t *zsmem = zip_source_buffer_create(0, 0, 0, NULL);
-
-	zip_source_keep(zsmem); // zip_close will free source, but we want to use its content
-	archive = zip_open_from_source(zsmem, ZIP_TRUNCATE, NULL);
-
-    LOG("Zipping <%s> to %s...", inputdir, output_filename);
-    if (!archive) {
-		zip_source_free(zsmem);
-        LOG("Failed to open output file '%s'", output_filename);
-        return 0;
-    }
-
-    walk_zip_directory(basedir, inputdir, archive);
-    ret = zip_close(archive);
 
 	zip_source_open(zsmem);
 	zip_source_seek(zsmem, 0, SEEK_END);
@@ -94,16 +95,67 @@ int zip_directory(const char* basedir, const char* inputdir, const char* output_
 	zip_source_seek(zsmem, 0, SEEK_SET);
 	outbuf = malloc(sz);
 
-	zip_source_read(zsmem, outbuf, sz);
+	if (outbuf)
+		zip_source_read(zsmem, outbuf, sz);
 	zip_source_close(zsmem);
 	zip_source_free(zsmem);
 
-	if (write_buffer(output_filename, outbuf, sz) < 0)
+	if (!outbuf || write_buffer(output_filename, outbuf, sz) < 0)
 		ret = ZIP_ER_WRITE;
 
 	free(outbuf);
 
-    return (ret == ZIP_ER_OK);
+	return (ret == ZIP_ER_OK);
+}
+
+int zip_directory(const char* basedir, const char* inputdir, const char* output_filename)
+{
+	zip_source_t *zsmem;
+	struct zip* archive = zip_mem_open(&zsmem);
+
+	LOG("Zipping <%s> to %s...", inputdir, output_filename);
+	if (!archive) {
+		LOG("Failed to open output file '%s'", output_filename);
+		return 0;
+	}
+
+	walk_zip_directory(basedir, inputdir, archive);
+
+	return zip_mem_close(archive, zsmem, output_filename);
+}
+
+// A zip with the files of a NULL-terminated list, stored without their folders
+int zip_files(const char* const* input_files, const char* output_filename)
+{
+	zip_source_t *zsmem, *source;
+	zip_int64_t zidx;
+	struct zip* archive = zip_mem_open(&zsmem);
+
+	LOG("Zipping to %s...", output_filename);
+	if (!archive)
+		return 0;
+
+	for (; *input_files; input_files++)
+	{
+		const char* name = strrchr(*input_files, '/') ? strrchr(*input_files, '/') + 1 : *input_files;
+
+		if ((source = zip_source_file(archive, *input_files, 0, 0)) == NULL ||
+			(zidx = zip_file_add(archive, name, source, 0)) < 0)
+		{
+			LOG("Failed to add file to zip: %s", *input_files);
+			if (source)
+				zip_source_free(source);
+			zip_discard(archive);
+			zip_source_free(zsmem);
+			return 0;
+		}
+
+		zip_file_set_external_attributes(archive, zidx, 0, ZIP_OPSYS_UNIX, (zip_uint32_t)(0100644) << 16);
+		// the RAM disk has no real file times: date the entries now
+		zip_file_set_mtime(archive, zidx, time(NULL), 0);
+	}
+
+	return zip_mem_close(archive, zsmem, output_filename);
 }
 
 int extract_zip(const char* zip_file, const char* dest_path)

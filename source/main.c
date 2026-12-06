@@ -52,10 +52,20 @@ static void *font_ttf = NULL;
 	}); \
 		if (!LoadMenuTexture(NULL, name##_##type##_index)) return 0;
 
+// A texture made from another texture's image (e.g. the FTP jar from the Saves DB one)
+#define load_menu_texture_as(name, image, type) \
+	({ extern const uint8_t binary_data_##image##_##type##_start; \
+		extern const uint8_t binary_data_##image##_##type##_size; \
+		menu_textures[name##_##type##_index].buffer = &binary_data_##image##_##type##_start; \
+		menu_textures[name##_##type##_index].size = (int) &binary_data_##image##_##type##_size; \
+	}); \
+		if (!LoadMenuTexture(NULL, name##_##type##_index)) return 0;
+
 void update_usb_path(char *p);
 void update_hdd_path(char *p);
 void update_vmc_path(char *p);
 void update_db_path(char *p);
+void update_ftp_path(char *p);
 
 app_config_t apollo_config = {
     .app_name = "APOLLO",
@@ -132,6 +142,19 @@ save_list_t online_saves = {
 };
 
 /*
+* FTP server backup list (laid out like the online Saves DB)
+*/
+save_list_t ftp_saves = {
+	.icon_id = cat_db_png_index,
+	.title = "FTP Server",
+    .list = NULL,
+    .path = "",
+    .ReadList = &ReadOnlineList,
+    .ReadCodes = &ReadOnlineSaves,
+    .UpdatePath = &update_ftp_path,
+};
+
+/*
 * User Backup code list
 */
 save_list_t user_backup = {
@@ -156,6 +179,7 @@ static const char* get_button_prompts(char* prompt)
 			break;
 
 		case MENU_ONLINE_DB:
+		case MENU_FTP_SAVES:
 		case MENU_USER_BACKUP:
 			snprintf(prompt, 0xFF, "%c %s    %c %s    %c %s", CHAR_BTN_A, _("Select"), CHAR_BTN_B, _("Back"), CHAR_BTN_X, _("Refresh"));
 			break;
@@ -295,7 +319,8 @@ static int LoadTextures_Menu(void)
 	load_menu_texture(jar_bup_hover, png);
 	load_menu_texture(jar_db, png);
 	load_menu_texture(jar_db_hover, png);
-	load_menu_texture(jar_empty, png);
+	load_menu_texture_as(jar_ftp, jar_db, png);
+	load_menu_texture_as(jar_ftp_hover, jar_db_hover, png);
 	load_menu_texture(jar_hdd, png);
 	load_menu_texture(jar_hdd_hover, png);
 	load_menu_texture(jar_opt, png);
@@ -402,10 +427,17 @@ void update_db_path(char* path)
 		}
 	}
 
-	if (network_up())
+	// no online Saves DB without a URL (Settings > Change Online Database URL)
+	if (apollo_config.save_db[0] && network_up())
 	{
+		static char custom[128];
+
+		// the default database, or the one set in Settings (without a password)
 		opt_path[count] = NULL;
-		opt[count++] = _("Online (apollo-saves)");
+		if (strcmp(apollo_config.save_db, ONLINE_URL) == 0)
+			opt[count++] = _("Online (apollo-saves)");
+		else
+			opt[count++] = url_to_display(apollo_config.save_db, custom, sizeof(custom));
 	}
 	opt[count] = NULL;
 
@@ -426,6 +458,15 @@ void update_db_path(char* path)
 		strcpy(path, apollo_config.save_db);
 
 	LOG("Saves DB: %s", path);
+}
+
+// The FTP backup list: empty (no list) if no server is set
+void update_ftp_path(char* path)
+{
+	path[0] = 0;
+	if (apollo_config.ftp_url[0])
+		// ftp_url_callback() keeps the URL short enough for the user folder
+		snprintf(path, 256, "%.*s" FTP_USER_FOLDER, (int)(256 - sizeof(FTP_USER_FOLDER)), apollo_config.ftp_url);  // save_list_t.path
 }
 
 static void registerSpecialChars(void)
@@ -482,6 +523,7 @@ static void initLocalization(void)
 	usb_saves.title = (char*) _("External Saves");
 	vmc_saves.title = (char*) _("VMU Image");
 	online_saves.title = (char*) _("Saves Database");
+	ftp_saves.title = (char*) _("FTP Server");
 	user_backup.title = (char*) _("User Tools");
 }
 

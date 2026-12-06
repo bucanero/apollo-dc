@@ -37,6 +37,11 @@
 #define ONLINE_PATCH_URL        "https://bucanero.github.io/apollo-patches/DC/"
 #define ONLINE_CACHE_TIMEOUT    24*3600     // 1-day local cache
 
+// FTP backups: <ftp_url>FTP_USER_FOLDER DC/, laid out like the online Saves DB.
+// Other platforms use their account ID here; a Dreamcast has none.
+#define FTP_USER_ID             "0000000000000000"
+#define FTP_USER_FOLDER         FTP_USER_ID "/"
+
 
 enum storage_enum
 {
@@ -86,6 +91,10 @@ enum cmd_code_enum
     CMD_EXP_VMU_IMAGE,
     CMD_VMZIP_PACK,
     CMD_VMZIP_UNPACK,
+
+// FTP server backups
+    CMD_UPLOAD_SAVE,
+    CMD_UPLOAD_SAVES,
 };
 
 // Save patches (PATCH_SFO codes), applied with "Apply Changes"
@@ -107,6 +116,7 @@ enum sfo_patch_enum
 #define SAVE_FLAG_VMC           512
 #define SAVE_FLAG_UPDATED       1024        // the list it came from must be re-read
 #define SAVE_FLAG_VMU_GAME      2048        // a VMU mini-game, not a data file
+#define SAVE_FLAG_FTP           4096        // an FTP server backup (with SAVE_FLAG_ONLINE)
 
 enum save_type_enum
 {
@@ -191,7 +201,7 @@ typedef struct save_entry
 typedef struct
 {
     list_t * list;
-    char path[128];
+    char path[256];
     char* title;
     uint8_t icon_id;
     void (*UpdatePath)(char *);
@@ -227,10 +237,24 @@ int http_init(void);
 void http_end(void);
 int http_download(const char* url, const char* filename, const char* local_dst, int show_progress);
 
+void ftp_init(void);
+void ftp_end(void);
+int ftp_download(const char* url, const char* filename, const char* local_dst, int show_progress);
+int ftp_upload(const char* local_file, const char* url, const char* filename, int show_progress);
+int ftp_append(const char* local_file, const char* url, const char* filename);
+const char* url_to_display(const char* url, char* buf, size_t size);
+int ftp_can_upload(const save_entry_t* save);
+// the Saves DB folder of all VMU mini-games
+#define SAVEDB_MINIGAMES_ID     "minigames"
+#define SAVEDB_MINIGAMES_NAME   "VMU Mini Games"
+
+int dc_savedb_game(const char* filename, int vmu_game, char* id, size_t id_size, char* name, size_t name_size);
+
 int extract_7zip(const char* zip_file, const char* dest_path);
 int extract_rar(const char* rar_file, const char* dest_path);
 int extract_zip(const char* zip_file, const char* dest_path);
 int zip_directory(const char* basedir, const char* inputdir, const char* output_zipfile);
+int zip_files(const char* const* input_files, const char* output_zipfile);
 int zip_append_directory(const char* basedir, const char* inputdir, const char* output_filename);
 
 int show_dialog(int dialog_type, const char * format, ...);

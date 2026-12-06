@@ -12,6 +12,9 @@
 #   /APOLLO/DC/         offline Saves DB: games.txt, <game>/saves.txt, icon0.png, *.zip,
 #                       from apollo-saves DC/ (same layout as the online database)
 #
+# The VMU save file name -> Saves DB game index is built into the app instead
+# (data/dcsavedb.txt, from tools/gen_savedb.py), so it works without the disc.
+#
 # Needs mkdcdisc (https://gitlab.com/simulant/mkdcdisc) in PATH, or MKDCDISC set.
 
 set -e
@@ -42,6 +45,7 @@ for f in "$LANGS"/lang_*.po; do
 	if [ -e "$f" ]; then cp "$f" "$STAGE/APOLLO/DATA/"; fi
 done
 cp -R "$SAVES/DC" "$STAGE/APOLLO/DC"
+
 # web pages for the GitHub site, not needed on the disc
 find "$STAGE/APOLLO/DC" -name README.md -delete
 

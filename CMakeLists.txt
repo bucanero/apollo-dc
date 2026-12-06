@@ -58,6 +58,20 @@ file(GLOB res_files RELATIVE
 )
 add_resources(apollo_res ${res_files})
 
+# The Saves DB file name index (tools/gen_savedb.py), zlib-compressed and built in
+# as binary_data_dcsavedb_z: 4-byte little-endian text size, then the zlib data
+set(savedb_z ${CMAKE_CURRENT_BINARY_DIR}/data/dcsavedb.z)
+add_custom_command(OUTPUT ${savedb_z}.o
+  COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data
+  COMMAND python3 -c "import sys, zlib; d = open(sys.argv[1], 'rb').read(); open(sys.argv[2], 'wb').write(len(d).to_bytes(4, 'little') + zlib.compress(d, 9))" ${CMAKE_SOURCE_DIR}/data/dcsavedb.txt data/dcsavedb.z
+  COMMAND $ENV{KOS_BASE}/utils/bin2o/bin2o data/dcsavedb.z bsymdcsavedb ${savedb_z}.o
+  DEPENDS ${CMAKE_SOURCE_DIR}/data/dcsavedb.txt
+  WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
+  COMMENT "Building resource ${savedb_z}.o"
+  VERBATIM
+)
+list(APPEND apollo_res ${savedb_z}.o)
+
 add_executable(${PROJECT_NAME}
   ${apollo_res}
   source/common.c

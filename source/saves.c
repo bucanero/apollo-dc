@@ -4,6 +4,8 @@
 #include <unistd.h>
 #include <time.h>
 #include <dirent.h>
+#include <stdint.h>
+#include <zlib.h>
 
 #include "saves.h"
 #include "common.h"
@@ -649,6 +651,15 @@ static void add_vmu_import_saves(list_t* list, const char* path)
 	closedir(d);
 }
 
+// "Upload save backup to FTP", once an FTP server is set
+static void _addFtpUploadCommand(save_entry_t* save)
+{
+	if (!apollo_config.ftp_url[0] || !ftp_can_upload(save))
+		return;
+
+	list_append(save->codes, _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Upload save backup to FTP"), CMD_UPLOAD_SAVE));
+}
+
 int ReadVmuCodes(save_entry_t * save)
 {
 	code_entry_t * cmd;
@@ -687,6 +698,7 @@ int ReadVmuCodes(save_entry_t * save)
 		_addVmuCopyCommand(save->codes, CHAR_ICON_COPY " ", _("Copy save game to another VMU"), _("Copy to"), CMD_COPY_SAVE_HDD, save->path);
 		_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .VMI/.VMS format"), _("Export .VMI/.VMS to"), CMD_COPY_SAVE_USB, FILE_TYPE_VMI);
 		_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .DCI format"), _("Export .DCI to"), CMD_COPY_SAVE_USB, FILE_TYPE_DCI);
+	_addFtpUploadCommand(save);
 
 		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_WARN " ", _("Delete Save Game"), CMD_DELETE_SAVE);
 		list_append(save->codes, cmd);
@@ -715,6 +727,7 @@ int ReadVmuCodes(save_entry_t * save)
 	_addVmuCopyCommand(save->codes, CHAR_ICON_COPY " ", _("Copy save game to another VMU"), _("Copy to"), CMD_COPY_SAVE_HDD, save->path);
 	_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .VMI/.VMS format"), _("Export .VMI/.VMS to"), CMD_COPY_SAVE_USB, FILE_TYPE_VMI);
 	_addStorageCommand(save->codes, CHAR_ICON_COPY " ", _("Export save game to .DCI format"), _("Export .DCI to"), CMD_COPY_SAVE_USB, FILE_TYPE_DCI);
+	_addFtpUploadCommand(save);
 
 	cmd = _createHeaderCode(_("Save Game Tools"));
 	list_append(save->codes, cmd);
@@ -755,6 +768,13 @@ int ReadOnlineSaves(save_entry_t * game)
 	char path[256];
 	if (game->path[0] == '/')
 		snprintf(path, sizeof(path), "%ssaves.txt", game->path);
+	// FTP backups: the server's current saves.txt (it changes with every upload)
+	else if (game->flags & SAVE_FLAG_FTP)
+	{
+		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "FTP_%s.txt", game->title_id);
+		if (!http_download(game->path, "saves.txt", path, 1))
+			return 0;
+	}
 	else
 	{
 		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%s.txt", game->title_id);
@@ -1212,6 +1232,12 @@ list_t * ReadUserList(const char* userPath)
 	_addStorageCommand(item->codes, CHAR_ICON_COPY " ", _("Export selected Saves to .DCI"), _("Export .DCI to"), CMD_COPY_SAVES_USB, FILE_TYPE_DCI);
 	_addStorageCommand(item->codes, CHAR_ICON_COPY " ", _("Export all Saves to .DCI"), _("Export .DCI to"), CMD_COPY_ALL_SAVES_USB, FILE_TYPE_DCI);
 
+	if (apollo_config.ftp_url[0])
+	{
+		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Upload selected Saves to FTP"), CMD_UPLOAD_SAVES);
+		list_append(item->codes, cmd);
+	}
+
 	// share the saves over the network: .DCI / .VMS + .VMI downloads from a web browser
 	cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Start local Web Server"), CMD_SAVE_WEBSERVER);
 	list_append(item->codes, cmd);
@@ -1305,7 +1331,8 @@ static void _ReadOnlineListEx(const char* urlPath, uint16_t flag, list_t *list)
 	{
 		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%04X_games.txt", flag);
 
-		if (file_exists(path) == SUCCESS && strcmp(apollo_config.save_db, ONLINE_URL) == 0)
+		// FTP backups change with every upload: always re-download
+		if (!(flag & SAVE_FLAG_FTP) && file_exists(path) == SUCCESS && strcmp(apollo_config.save_db, ONLINE_URL) == 0)
 		{
 			struct stat stats;
 			stat(path, &stats);
@@ -1359,20 +1386,23 @@ static void _ReadOnlineListEx(const char* urlPath, uint16_t flag, list_t *list)
 	if (data) free(data);
 }
 
+// The online Saves DB, or the FTP server's backups (same layout)
 list_t * ReadOnlineList(const char* urlPath)
 {
 	char url[256];
 	list_t *list;
+	uint16_t ftp;
 
 	// no Saves DB source was picked
 	if (!urlPath[0])
 		return NULL;
 
 	list = list_alloc();
+	ftp = (apollo_config.ftp_url[0] && strncmp(urlPath, apollo_config.ftp_url, strlen(apollo_config.ftp_url)) == 0) ? SAVE_FLAG_FTP : 0;
 
 	// DC save-games (Zip VMI/VMS): a local DB path already points at the DC folder
 	snprintf(url, sizeof(url), (urlPath[0] == '/') ? "%s" : "%sDC/", urlPath);
-	_ReadOnlineListEx(url, SAVE_FLAG_DC, list);
+	_ReadOnlineListEx(url, SAVE_FLAG_DC | ftp, list);
 
 	if (!list_count(list))
 	{
@@ -1381,6 +1411,126 @@ list_t * ReadOnlineList(const char* urlPath)
 	}
 
 	return list;
+}
+
+// A URL to show on screen: "ftp://user:pass@host/" without the user and password
+const char* url_to_display(const char* url, char* buf, size_t size)
+{
+	const char *scheme = strstr(url, "://"), *at;
+
+	if (!scheme || (at = strchr(scheme + 3, '@')) == NULL || (strchr(scheme + 3, '/') && strchr(scheme + 3, '/') < at))
+		return url;
+
+	snprintf(buf, size, "%.*s%s", (int)(scheme + 3 - url), url, at + 1);
+	return buf;
+}
+
+typedef struct
+{
+	const char* pattern;
+	const char* id;
+	const char* name;
+} savedb_entry_t;
+
+/*
+ * The Saves DB file name index built into the app (tools/gen_savedb.py makes
+ * data/dcsavedb.txt, CMakeLists.txt zlib-compresses it): PATTERN<tab>GAME_ID<tab>Game name
+ * lines, most specific first. Unpacked on first use and kept; *count is 0 if it
+ * can't be unpacked.
+ */
+static const savedb_entry_t* savedb_index(int* count)
+{
+	extern const uint8_t binary_data_dcsavedb_z_start[];
+	extern const uint8_t binary_data_dcsavedb_z_size;
+	static savedb_entry_t* entries = NULL;
+	static int entry_count = 0, tried = 0;
+	const uint8_t* z = binary_data_dcsavedb_z_start;
+	char *text, *line, *next, *id, *name;
+	uLongf size;
+	int lines = 0;
+
+	*count = entry_count;
+	if (tried)
+		return entries;
+
+	tried = 1;
+	// 4-byte little-endian text size, then the zlib data
+	size = z[0] | (z[1] << 8) | (z[2] << 16) | ((uLongf) z[3] << 24);
+	if ((text = malloc(size + 1)) == NULL)
+		return NULL;
+
+	if (uncompress((Bytef*) text, &size, z + 4, (uLong)(uintptr_t) &binary_data_dcsavedb_z_size - 4) != Z_OK)
+	{
+		LOG("Error unpacking the Saves DB index");
+		free(text);
+		return NULL;
+	}
+	text[size] = 0;
+
+	for (line = text; *line; line++)
+		lines += (*line == '\n');
+
+	// the entries point into text, which is kept
+	if ((entries = malloc((lines + 1) * sizeof(savedb_entry_t))) == NULL)
+	{
+		free(text);
+		return NULL;
+	}
+
+	for (line = text; *line; line = next)
+	{
+		if ((next = strchr(line, '\n')) != NULL)
+			*next++ = 0;
+		else
+			next = line + strlen(line);
+
+		if ((id = strchr(line, '\t')) == NULL || (name = strchr(id + 1, '\t')) == NULL)
+			continue;
+		*id++ = 0;
+		*name++ = 0;
+
+		entries[entry_count].pattern = line;
+		entries[entry_count].id = id;
+		entries[entry_count].name = name;
+		entry_count++;
+	}
+
+	LOG("Saves DB index: %d file names/patterns", entry_count);
+	*count = entry_count;
+	return entries;
+}
+
+/*
+ * The Saves DB game a VMU save belongs to: VMU mini-games (vmu_game: the VMU
+ * game file type) are all in the Saves DB's "minigames" folder; other saves
+ * are looked up in the built-in index (see savedb_index): the first line whose
+ * pattern matches the save's file name (SAKURA_1.003 -> SAKURA_1.???,
+ * CARRIER__004 -> CARRIER__???).
+ * Returns 1 and fills id and name, or 0.
+ */
+int dc_savedb_game(const char* filename, int vmu_game, char* id, size_t id_size, char* name, size_t name_size)
+{
+	int i, count;
+	const savedb_entry_t* entries;
+
+	if (vmu_game)
+	{
+		snprintf(id, id_size, "%s", SAVEDB_MINIGAMES_ID);
+		snprintf(name, name_size, "%s", SAVEDB_MINIGAMES_NAME);
+		return 1;
+	}
+
+	entries = savedb_index(&count);
+	for (i = 0; i < count; i++)
+		if (wildcard_match_icase(filename, entries[i].pattern))
+		{
+			snprintf(id, id_size, "%s", entries[i].id);
+			snprintf(name, name_size, "%s", entries[i].name);
+			LOG("Saves DB game for %s: %s (%s)", filename, id, name);
+			return 1;
+		}
+
+	return 0;
 }
 
 int get_save_details(const save_entry_t* save, char **details)
@@ -1429,6 +1579,11 @@ int get_save_details(const save_entry_t* save, char **details)
 				((orig_blocks - ent.filesize) * 100 + orig_blocks / 2) / orig_blocks);
 		free(data);
 
+		// the Saves DB game (disc product number) the file belongs to, if it's known
+		char db_id[64], db_name[128], db_info[256] = "";
+		if (dc_savedb_game(ent.filename, ent.filetype == VMU_FILE_GAME, db_id, sizeof(db_id), db_name, sizeof(db_name)))
+			snprintf(db_info, sizeof(db_info), "Disc ID: %s\nGame: %s\n", db_id, db_name);
+
 		asprintf(details, "%s%s\n----- Dreamcast VMU Save -----\n"
 			"File: %s\n"
 			"Title: %s\n"
@@ -1441,6 +1596,7 @@ int get_save_details(const save_entry_t* save, char **details)
 			"CRC: %s\n"
 			"Copy Protected: %s\n"
 			"Patch ID: %s\n"
+			"%s"
 			"%s",
 			save->path, (save->type == FILE_TYPE_VMS) ? save->dir_name : "",
 			ent.filename,
@@ -1456,6 +1612,7 @@ int get_save_details(const save_entry_t* save, char **details)
 			crc,
 			(ent.copyprotect == VMU_COPY_PROTECTED) ? "Yes" : "No",
 			save->title_id,
+			db_info,
 			vmzip_info);
 
 		return 1;
@@ -1489,10 +1646,13 @@ int get_save_details(const save_entry_t* save, char **details)
 
 	if (save->flags & SAVE_FLAG_ONLINE)
 	{
-		asprintf(details, "%s\n----- Online Database -----\n"
+		char url[256];
+
+		asprintf(details, "%s\n----- %s -----\n"
 			"Game: %s\n"
 			"Folder: %s\n",
-			save->path,
+			url_to_display(save->path, url, sizeof(url)),
+			(save->flags & SAVE_FLAG_FTP) ? "FTP Server" : "Online Database",
 			save->name,
 			save->title_id);
 		return 1;
