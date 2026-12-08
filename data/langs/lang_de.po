@@ -736,8 +736,7 @@ msgstr "URL-Downloader (http, https, ftp, ftps)"
 msgid "Download to"
 msgstr "Herunterladen nach"
 
-#: saves.c:1111
-1216
+#: saves.c:1111 saves.c:1216
 msgid "Start local Web Server"
 msgstr "Lokalen Webserver starten"
 
@@ -752,3 +751,87 @@ msgstr "OK drücken, um den Server zu stoppen."
 #: exec_cmd.c:871
 msgid "Error starting Web Server!"
 msgstr "Fehler beim Starten des Webservers!"
+
+#: settings.c:52
+msgid "Set FTP Server URL"
+msgstr "FTP-Server-URL festlegen"
+
+#: settings.c:132
+msgid "Enter the FTP server URL"
+msgstr "FTP-Server-URL eingeben"
+
+#: settings.c:138
+msgid "Error! The URL is too long"
+msgstr "Fehler! Die URL ist zu lang"
+
+#: settings.c:145
+msgid "FTP server URL cleared"
+msgstr "FTP-Server-URL gelöscht"
+
+#: settings.c:184
+msgid "FTP server URL changed to:"
+msgstr "FTP-Server-URL geändert zu:"
+
+#: settings.c:186
+msgid "Error! Couldn't connect to FTP server"
+msgstr "Fehler! Verbindung zum FTP-Server fehlgeschlagen"
+
+#: settings.c:186
+msgid "Check debug logs for more information"
+msgstr "Weitere Informationen stehen im Debug-Protokoll"
+
+#: main.c:519
+msgid "FTP Server"
+msgstr "FTP-Server"
+
+#: exec_cmd.c:1197 menu_main.c:275
+msgid "No FTP Server URL set"
+msgstr "Keine FTP-Server-URL festgelegt"
+
+#: exec_cmd.c:1197 menu_main.c:275
+msgid "Set it in Settings > Set FTP Server URL"
+msgstr "Festlegen unter Einstellungen > FTP-Server-URL festlegen"
+
+#: saves.c:658
+msgid "Upload save backup to FTP"
+msgstr "Spielstand-Backup auf FTP hochladen"
+
+#: saves.c:1235
+msgid "Upload selected Saves to FTP"
+msgstr "Ausgewählte Spielstände auf FTP hochladen"
+
+#: exec_cmd.c:1214
+msgid "Do you want to upload %s?"
+msgstr "Möchtest du %s hochladen?"
+
+#: exec_cmd.c:1223
+msgid "Save successfully uploaded:"
+msgstr "Spielstand erfolgreich hochgeladen:"
+
+#: exec_cmd.c:1225
+msgid "Error! Couldn't upload save:"
+msgstr "Fehler! Spielstand konnte nicht hochgeladen werden:"
+
+#: exec_cmd.c:1235
+msgid "Do you want to upload the selected saves to FTP?"
+msgstr "Möchtest du die ausgewählten Spielstände auf FTP hochladen?"
+
+#: exec_cmd.c:1252
+msgid "No saves selected"
+msgstr "Keine Spielstände ausgewählt"
+
+#: exec_cmd.c:1254
+msgid "Saves uploaded to FTP"
+msgstr "Spielstände auf FTP hochgeladen"
+
+#: settings.c:52
+msgid "Change Online Database URL"
+msgstr "Online-Datenbank-URL ändern"
+
+#: settings.c:135
+msgid "Enter the Online Database URL"
+msgstr "Online-Datenbank-URL eingeben"
+
+#: settings.c:166
+msgid "Online database URL changed to:"
+msgstr "Online-Datenbank-URL geändert zu:"

@@ -93,35 +93,8 @@ static int update_progress(void *p, curl_off_t dltotal, curl_off_t dlnow, curl_o
 	return 0;
 }
 
-int http_download(const char* url, const char* filename, const char* local_dst, int show_progress)
+static void set_curl_opts(CURL* curl)
 {
-	char full_url[1024];
-	CURL *curl;
-	CURLcode res;
-	FILE* fd;
-
-	if (!network_up())
-		return HTTP_FAILED;
-
-	curl = curl_easy_init();
-	if (!curl)
-	{
-		LOG("ERROR: CURL INIT");
-		return HTTP_FAILED;
-	}
-
-	fd = fopen(local_dst, "wb");
-	if (!fd)
-	{
-		LOG("fopen Error: File path '%s'", local_dst);
-		curl_easy_cleanup(curl);
-		return HTTP_FAILED;
-	}
-
-	snprintf(full_url, sizeof(full_url), "%s%s", url, filename ? filename : "");
-	LOG("URL: %s >> %s", full_url, local_dst);
-
-	curl_easy_setopt(curl, CURLOPT_URL, full_url);
 	curl_easy_setopt(curl, CURLOPT_USERAGENT, HTTP_USER_AGENT);
 	// no CA certificates on the Dreamcast (same as the other Apollo ports)
 	curl_easy_setopt(curl, CURLOPT_SSL_VERIFYHOST, 0L);
@@ -132,6 +105,55 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 	curl_easy_setopt(curl, CURLOPT_MAXREDIRS, 20L);
 	// fail the request if the HTTP code returned is 400 or larger
 	curl_easy_setopt(curl, CURLOPT_FAILONERROR, 1L);
+	// FTP: use TLS if the server offers it
+	curl_easy_setopt(curl, CURLOPT_USE_SSL, CURLUSESSL_TRY);
+	// give up on a stalled transfer (less than 1 byte/s for 30 seconds)
+	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_LIMIT, 1L);
+	curl_easy_setopt(curl, CURLOPT_LOW_SPEED_TIME, 30L);
+}
+
+// An FTP server that offers TLS but fails the handshake: try again without it
+static CURLcode curl_perform(CURL* curl)
+{
+	CURLcode res = curl_easy_perform(curl);
+
+	if (res == CURLE_SSL_CONNECT_ERROR)
+	{
+		LOG("TLS failed, retrying without it");
+		curl_easy_setopt(curl, CURLOPT_USE_SSL, CURLUSESSL_NONE);
+		res = curl_easy_perform(curl);
+		curl_easy_setopt(curl, CURLOPT_USE_SSL, CURLUSESSL_TRY);
+	}
+
+	return res;
+}
+
+static int _curl_download(CURL* curl, const char* url, const char* filename, const char* local_dst, int show_progress)
+{
+	char full_url[1024];
+	CURLcode res;
+	FILE* fd;
+
+	if (!network_up())
+		return HTTP_FAILED;
+
+	if (!curl)
+	{
+		LOG("ERROR: CURL INIT");
+		return HTTP_FAILED;
+	}
+
+	fd = fopen(local_dst, "wb");
+	if (!fd)
+	{
+		LOG("fopen Error: File path '%s'", local_dst);
+		return HTTP_FAILED;
+	}
+
+	snprintf(full_url, sizeof(full_url), "%s%s", url, filename ? filename : "");
+	LOG("URL: %s >> %s", full_url, local_dst);
+
+	curl_easy_setopt(curl, CURLOPT_URL, full_url);
 	curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, fwrite);
 	curl_easy_setopt(curl, CURLOPT_WRITEDATA, fd);
 
@@ -145,10 +167,11 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 		curl_easy_setopt(curl, CURLOPT_XFERINFODATA, (void*) full_url);
 		curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 0L);
 	}
+	else
+		curl_easy_setopt(curl, CURLOPT_NOPROGRESS, 1L);
 
-	res = curl_easy_perform(curl);
+	res = curl_perform(curl);
 	fclose(fd);
-	curl_easy_cleanup(curl);
 
 	if (show_progress)
 		end_progress_bar();
@@ -161,6 +184,191 @@ int http_download(const char* url, const char* filename, const char* local_dst, 
 	}
 
 	return HTTP_SUCCESS;
+}
+
+int http_download(const char* url, const char* filename, const char* local_dst, int show_progress)
+{
+	CURL* curl;
+	int ret;
+
+	if (!network_up())
+		return HTTP_FAILED;
+
+	if ((curl = curl_easy_init()) != NULL)
+		set_curl_opts(curl);
+
+	ret = _curl_download(curl, url, filename, local_dst, show_progress);
+
+	if (curl)
+		curl_easy_cleanup(curl);
+
+	return ret;
+}
+
+// ---------------------------------------------------------------------------
+// FTP: one connection for a whole backup (ftp_init() ... ftp_end())
+// ---------------------------------------------------------------------------
+static CURL* ftp_ctx = NULL;
+static int ftp_uploading = 0;
+
+/*
+ * curl closes an upload's data connection as soon as the last byte is handed
+ * to the socket. KOS then sends whatever it still holds after the close(), and
+ * that path has lost data and crashed KOS (see apollo-lib's web server). KOS
+ * can't half-close a socket (shutdown() sends no FIN) or tell how much is still
+ * unsent, so give the data time to go out first. KOS sends the end of a
+ * transfer that doesn't fit the peer's window only on its 2 s retransmit timer,
+ * but a save is small: on a LAN it's all acknowledged well within this.
+ */
+#define UPLOAD_CLOSE_DELAY_MS	1000
+
+// curl keeps the close callback a connection was made with (its data
+// connections included): ftp_init() sets it, and it waits only for uploads
+static int ftp_close_socket(void *clientp, curl_socket_t sock)
+{
+	if (ftp_uploading)
+	{
+		LOG("Closing upload socket %d in %d ms", (int) sock, UPLOAD_CLOSE_DELAY_MS);
+		usleep(UPLOAD_CLOSE_DELAY_MS * 1000);
+	}
+
+	return close(sock);
+}
+
+void ftp_init(void)
+{
+	if (!ftp_ctx && network_up() && (ftp_ctx = curl_easy_init()) != NULL)
+	{
+		set_curl_opts(ftp_ctx);
+		curl_easy_setopt(ftp_ctx, CURLOPT_CLOSESOCKETFUNCTION, &ftp_close_socket);
+	}
+}
+
+void ftp_end(void)
+{
+	if (ftp_ctx)
+		curl_easy_cleanup(ftp_ctx);
+
+	ftp_ctx = NULL;
+}
+
+int ftp_download(const char* url, const char* filename, const char* local_dst, int show_progress)
+{
+	if (!ftp_ctx)
+		return HTTP_FAILED;
+
+	curl_easy_setopt(ftp_ctx, CURLOPT_UPLOAD, 0L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_APPEND, 0L);
+
+	return _curl_download(ftp_ctx, url, filename, local_dst, show_progress);
+}
+
+typedef struct
+{
+	const uint8_t* data;
+	size_t size;
+	size_t pos;
+} ul_read_t;
+
+static size_t read_callback(char *ptr, size_t size, size_t nmemb, void *userdata)
+{
+	ul_read_t* r = userdata;
+	size_t len = size * nmemb;
+
+	if (len > r->size - r->pos)
+		len = r->size - r->pos;
+
+	memcpy(ptr, r->data + r->pos, len);
+	r->pos += len;
+	return len;
+}
+
+static int upload_progress(void *p, curl_off_t dltotal, curl_off_t dlnow, curl_off_t ultotal, curl_off_t ulnow)
+{
+	update_progress_bar(ulnow, ultotal, (const char*) p);
+	return 0;
+}
+
+/*
+ * Uploads local_file to url+filename, creating the folders it needs. Saves
+ * are small (a whole VMU is 128 KB): the file is read into memory first.
+ * append: add to the end of the remote file (the index files) instead of
+ * replacing it.
+ */
+static int _ftp_upload(const char* local_file, const char* url, const char* filename, int show_progress, int append)
+{
+	char remote_url[1024];
+	ul_read_t ul = { 0 };
+	uint8_t* data;
+	size_t size;
+	CURLcode res;
+
+	if (!ftp_ctx || !network_up())
+		return HTTP_FAILED;
+
+	if (read_buffer(local_file, &data, &size) != SUCCESS)
+	{
+		LOG("Couldn't read '%s'", local_file);
+		return HTTP_FAILED;
+	}
+
+	ul.data = data;
+	ul.size = size;
+	snprintf(remote_url, sizeof(remote_url), "%s%s", url, filename);
+	LOG("Uploading %s (%d bytes) -> %s", local_file, (int) size, filename);
+
+	curl_easy_setopt(ftp_ctx, CURLOPT_URL, remote_url);
+	curl_easy_setopt(ftp_ctx, CURLOPT_UPLOAD, 1L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_APPEND, append ? 1L : 0L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_FTP_CREATE_MISSING_DIRS, CURLFTP_CREATE_DIR);
+	// ignore the IP in the PASV response (a server behind NAT)
+	curl_easy_setopt(ftp_ctx, CURLOPT_FTP_SKIP_PASV_IP, 1L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_READFUNCTION, &read_callback);
+	curl_easy_setopt(ftp_ctx, CURLOPT_READDATA, &ul);
+	curl_easy_setopt(ftp_ctx, CURLOPT_INFILESIZE_LARGE, (curl_off_t) size);
+
+	if (show_progress)
+		show_progress = init_progress_bar("Uploading...");
+
+	if (show_progress)
+	{
+		curl_easy_setopt(ftp_ctx, CURLOPT_XFERINFOFUNCTION, &upload_progress);
+		curl_easy_setopt(ftp_ctx, CURLOPT_XFERINFODATA, (void*) filename);
+		curl_easy_setopt(ftp_ctx, CURLOPT_NOPROGRESS, 0L);
+	}
+	else
+		curl_easy_setopt(ftp_ctx, CURLOPT_NOPROGRESS, 1L);
+
+	ftp_uploading = 1;
+	res = curl_perform(ftp_ctx);
+	ftp_uploading = 0;
+
+	// the handle is reused: back to downloads
+	curl_easy_setopt(ftp_ctx, CURLOPT_UPLOAD, 0L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_APPEND, 0L);
+	curl_easy_setopt(ftp_ctx, CURLOPT_READDATA, NULL);
+	free(data);
+
+	if (show_progress)
+		end_progress_bar();
+
+	if (res != CURLE_OK)
+	{
+		LOG("curl_easy_perform() failed: %s", curl_easy_strerror(res));
+		return HTTP_FAILED;
+	}
+
+	return HTTP_SUCCESS;
+}
+
+int ftp_upload(const char* local_file, const char* url, const char* filename, int show_progress)
+{
+	return _ftp_upload(local_file, url, filename, show_progress, 0);
+}
+
+int ftp_append(const char* local_file, const char* url, const char* filename)
+{
+	return _ftp_upload(local_file, url, filename, 0, 1);
 }
 
 // KOS only shuts the network down on exit when it started it (INIT_NET), and

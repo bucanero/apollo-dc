@@ -17,6 +17,7 @@
 #include <ctype.h>
 #include <stdarg.h>
 #include <pthread.h>
+#include <zlib.h>
 #include <fat/fs_fat.h>
 
 // svpng() writes the PNG to memory (SVPNG_SIZE bytes)
@@ -753,7 +754,8 @@ static void get_resource_name(const char* out_dir, const char* filename, char* r
 	}
 }
 
-static int _export_vmu_save(const char* vmu_path, const char* name, int type, const char* out_dir)
+// base (if set, 32 bytes) gets the exported file name without its extension
+static int _export_vmu_save(const char* vmu_path, const char* name, int type, const char* out_dir, char* base)
 {
 	uint8_t raw[VMUDEV_DIRENT_SIZE];
 	uint8_t *data, *out;
@@ -783,6 +785,9 @@ static int _export_vmu_save(const char* vmu_path, const char* name, int type, co
 			snprintf(path, sizeof(path), "%s%s.VMI", out_dir, resource);
 			ret = (write_buffer(path, vmi, VMI_SIZE) == SUCCESS);
 		}
+
+		if (base)
+			snprintf(base, 32, "%s", resource);
 	}
 	else if (dci_encode(&ent, data, len, &out, &olen) == 0)
 	{
@@ -790,6 +795,9 @@ static int _export_vmu_save(const char* vmu_path, const char* name, int type, co
 		snprintf(path, sizeof(path), "%s%s.DCI", out_dir, fname);
 		ret = (write_buffer(path, out, olen) == SUCCESS);
 		free(out);
+
+		if (base)
+			snprintf(base, 32, "%s", fname);
 	}
 
 	LOG("Export '%s' -> %s: %s", name, out_dir, ret ? "OK" : "failed");
@@ -806,7 +814,7 @@ static void exportVmuSave(const save_entry_t* save, int type, int dev)
 		return;
 
 	init_loading_screen("Exporting save game...");
-	int ret = _export_vmu_save(save->path, save->dir_name, type, out_dir);
+	int ret = _export_vmu_save(save->path, save->dir_name, type, out_dir, NULL);
 	sync_storage(out_dir);
 	stop_loading_screen();
 
@@ -837,7 +845,7 @@ static void exportAllVmuSaves(const save_entry_t* save, int dev, int all)
 		if (item->type != FILE_TYPE_VMS || (!all && !(item->flags & SAVE_FLAG_SELECTED)))
 			continue;
 
-		(_export_vmu_save(item->path, item->dir_name, FILE_TYPE_DCI, out_dir) ? done++ : err_count++);
+		(_export_vmu_save(item->path, item->dir_name, FILE_TYPE_DCI, out_dir, NULL) ? done++ : err_count++);
 	}
 
 	sync_storage(out_dir);
@@ -1006,6 +1014,225 @@ static void dumpVmuImage(const save_entry_t* save, int dev)
 end:
 	free(card);
 	free(image);
+}
+
+// ---------------------------------------------------------------------------
+// FTP server backups
+// ---------------------------------------------------------------------------
+// Laid out like the online Saves DB, so the FTP menu reads it the same way:
+//   <ftp_url>FTP_USER_FOLDER DC/games.txt               TITLEID=Game name
+//   <ftp_url>FTP_USER_FOLDER DC/<TITLEID>/saves.txt     file.zip=(FILENAME) date save name
+//   <ftp_url>FTP_USER_FOLDER DC/<TITLEID>/checksum.sfv  file.zip CRC32
+//   <ftp_url>FTP_USER_FOLDER DC/<TITLEID>/icon0.png
+//   <ftp_url>FTP_USER_FOLDER DC/<TITLEID>/<FILENAME>_<date>.zip   the save as .VMI + .VMS
+// A backup is restored like a Saves DB save (importDbSave).
+#define FTP_TMP_GAMES	APOLLO_LOCAL_CACHE "games.ftp"
+#define FTP_TMP_SAVES	APOLLO_LOCAL_CACHE "saves.ftp"
+#define FTP_TMP_SFV		APOLLO_LOCAL_CACHE "sfv.ftp"
+#define FTP_TMP_ICON	APOLLO_LOCAL_CACHE "icon.ftp"
+
+// The saves that can be uploaded: the ones on a VMU or in a VMU image
+int ftp_can_upload(const save_entry_t* save)
+{
+	return (save->type == FILE_TYPE_VMS);
+}
+
+static uint32_t _file_crc32(const char* path)
+{
+	uint8_t* data;
+	size_t size;
+	uint32_t crc;
+
+	if (read_buffer(path, &data, &size) != SUCCESS)
+		return 0;
+
+	crc = crc32(0L, data, size);
+	free(data);
+	return crc;
+}
+
+static int _write_text(const char* path, const char* text)
+{
+	FILE* fp = fopen(path, "w");
+
+	if (!fp)
+		return 0;
+
+	fputs(text, fp);
+	return (fclose(fp) == 0);
+}
+
+// Only file-name friendly characters (the title ID is a folder on the server)
+static void _ftp_safe_name(char* str)
+{
+	for (; *str; str++)
+		if (!isalnum((uint8_t) *str) && *str != '-' && *str != '_' && *str != '.')
+			*str = '_';
+}
+
+static int _upload_save_ftp(const save_entry_t* save)
+{
+	char base[320], remote[400], title_id[64], game[128], name[32], res[32], vmi[256], vms[256], zip[256], line[640];
+	const char* zip_name;
+	char* games;
+	struct tm t;
+	int ret;
+
+	init_loading_screen("Preparing upload...");
+
+	// the game's folder: its Saves DB game (so one game's saves stay together, as
+	// in the Saves DB), or else its title ID or its file name
+	if (!dc_savedb_game(save->dir_name, save->flags & SAVE_FLAG_VMU_GAME, title_id, sizeof(title_id), game, sizeof(game)))
+	{
+		snprintf(title_id, sizeof(title_id), "%s", (save->title_id && save->title_id[0]) ? save->title_id : save->dir_name);
+		snprintf(game, sizeof(game), "%s", save->name);
+	}
+	_ftp_safe_name(title_id);
+
+	snprintf(base, sizeof(base), "%s" FTP_USER_FOLDER "DC/", apollo_config.ftp_url);
+	snprintf(remote, sizeof(remote), "%s%s/", base, title_id);
+	// the games index: a new game also needs its icon and its line
+	if (!ftp_download(base, "games.txt", FTP_TMP_GAMES, 0))
+		_write_text(FTP_TMP_GAMES, "");
+
+	// the .VMI + .VMS pair _export_vmu_save() writes (as in the Saves DB), zipped
+	// as <FILENAME>_<date>.zip
+	vmu_safe_name(save->dir_name, name, sizeof(name));
+
+	gmtime_r(&(time_t){time(NULL)}, &t);
+	snprintf(zip, sizeof(zip), APOLLO_LOCAL_CACHE "%s_%d-%02d-%02d-%02d%02d%02d.zip",
+		name, t.tm_year+1900, t.tm_mon+1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec);
+	zip_name = strrchr(zip, '/') + 1;
+
+	ret = _export_vmu_save(save->path, save->dir_name, FILE_TYPE_VMI, APOLLO_LOCAL_CACHE, res);
+	snprintf(vmi, sizeof(vmi), APOLLO_LOCAL_CACHE "%s.VMI", ret ? res : "");
+	snprintf(vms, sizeof(vms), APOLLO_LOCAL_CACHE "%s.VMS", ret ? res : "");
+
+	if (ret)
+		ret = zip_files((const char*[]) { vmi, vms, NULL }, zip);
+
+	unlink(vmi);
+	unlink(vms);
+	stop_loading_screen();
+
+	if (!ret)
+	{
+		LOG("Error! Couldn't export save: %s", save->dir_name);
+		unlink(zip);
+		return 0;
+	}
+
+	snprintf(line, sizeof(line), "%s=(%s) %d-%02d-%02d %02d:%02d:%02d %s\r\n", zip_name, save->dir_name,
+		t.tm_year+1900, t.tm_mon+1, t.tm_mday, t.tm_hour, t.tm_min, t.tm_sec, save->name);
+	ret = _write_text(FTP_TMP_SAVES, line);
+
+	snprintf(line, sizeof(line), "%s %08X\n", zip_name, (unsigned int) _file_crc32(zip));
+	ret &= _write_text(FTP_TMP_SFV, line);
+
+	ret &= ftp_upload(zip, remote, zip_name, 1);
+	unlink(zip);
+	if (!ret)
+		return 0;
+
+	init_loading_screen("Sync with FTP Server...");
+	games = readTextFile(FTP_TMP_GAMES, NULL);
+	snprintf(line, sizeof(line), "%s=", title_id);
+	if (!games || strstr(games, line) == NULL)
+	{
+		uint8_t *icon, *png;
+		size_t len;
+
+		LOG("Updating games index...");
+		// the icon is optional: the FTP menu shows the game without one
+		if ((icon = get_vmu_save_icon(save)) != NULL && (png = icon_to_png(icon, &len)) != NULL)
+		{
+			if (write_buffer(FTP_TMP_ICON, png, len) == SUCCESS)
+				ftp_upload(FTP_TMP_ICON, remote, "icon0.png", 0);
+			free(png);
+		}
+
+		snprintf(line, sizeof(line), "%s=%s\r\n", title_id, game);
+		ret &= _write_text(FTP_TMP_GAMES, line) && ftp_append(FTP_TMP_GAMES, base, "games.txt");
+	}
+	free(games);
+
+	ret &= ftp_append(FTP_TMP_SAVES, remote, "saves.txt");
+	ret &= ftp_append(FTP_TMP_SFV, remote, "checksum.sfv");
+	stop_loading_screen();
+
+	return ret;
+}
+
+static void _ftp_cleanup(void)
+{
+	unlink(FTP_TMP_GAMES);
+	unlink(FTP_TMP_SAVES);
+	unlink(FTP_TMP_SFV);
+	unlink(FTP_TMP_ICON);
+}
+
+static int _ftp_ready(void)
+{
+	if (!apollo_config.ftp_url[0])
+	{
+		show_message("%s\n\n%s", _("No FTP Server URL set"), _("Set it in Settings > Set FTP Server URL"));
+		return 0;
+	}
+
+	if (!network_up())
+	{
+		show_message("%s\n\n%s", _("Error! No network connection"), _("A Broadband Adapter or LAN Adapter is needed"));
+		return 0;
+	}
+
+	return 1;
+}
+
+static void uploadSaveFTP(const save_entry_t* save)
+{
+	int ret;
+
+	if (!_ftp_ready() || !show_dialog(DIALOG_TYPE_YESNO, _("Do you want to upload %s?"), save->dir_name))
+		return;
+
+	ftp_init();
+	ret = _upload_save_ftp(save);
+	_ftp_cleanup();
+	ftp_end();
+
+	if (ret)
+		show_message("%s\n%s", _("Save successfully uploaded:"), save->dir_name);
+	else
+		show_message("%s\n%s", _("Error! Couldn't upload save:"), save->dir_name);
+}
+
+static void uploadSavesFTP(const save_entry_t* bulk)
+{
+	int done = 0, err_count = 0;
+	list_node_t *node;
+	save_entry_t *item;
+	list_t *list = ((void**)bulk->dir_name)[0];
+
+	if (!_ftp_ready() || !show_dialog(DIALOG_TYPE_YESNO, _("Do you want to upload the selected saves to FTP?")))
+		return;
+
+	ftp_init();
+	LOG("Uploading selected saves to FTP server...");
+	for (node = list_head(list); (item = list_get(node)); node = list_next(node))
+	{
+		if (!(item->flags & SAVE_FLAG_SELECTED) || !ftp_can_upload(item))
+			continue;
+
+		(_upload_save_ftp(item)) ? done++ : err_count++;
+	}
+
+	_ftp_cleanup();
+	ftp_end();
+
+	if (!done && !err_count)
+		show_message(_("No saves selected"));
+	else
+		show_message("%d/%d %s", done, done+err_count, _("Saves uploaded to FTP"));
 }
 
 // Remove the files a DB save was unzipped to (only save files: the RAM disk is shared)
@@ -1427,6 +1654,16 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 				selected_entry->flags |= SAVE_FLAG_UPDATED;
 			else
 				code->activated = 0;
+			break;
+
+		case CMD_UPLOAD_SAVE:
+			uploadSaveFTP(selected_entry);
+			code->activated = 0;
+			break;
+
+		case CMD_UPLOAD_SAVES:
+			uploadSavesFTP(selected_entry);
+			code->activated = 0;
 			break;
 
 		case CMD_SAVE_WEBSERVER:

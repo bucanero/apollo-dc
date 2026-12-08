@@ -49,6 +49,18 @@ menu_option_t menu_options[] = {
 		.value = &apollo_config.storage,
 		.callback = storage_callback
 	},
+	{ .name = _i18n("Change Online Database URL"),
+		.options = NULL,
+		.type = APP_OPTION_CALL,
+		.value = NULL,
+		.callback = db_url_callback
+	},
+	{ .name = _i18n("Set FTP Server URL"),
+		.options = NULL,
+		.type = APP_OPTION_CALL,
+		.value = NULL,
+		.callback = ftp_url_callback
+	},
 	{ .name = _i18n("Check for Updates"), 
 		.options = NULL, 
 		.type = APP_OPTION_CALL, 
@@ -108,6 +120,117 @@ void clearcache_callback(int sel)
 	clean_directory(APOLLO_LOCAL_CACHE);
 
 	show_message("%s\n%s", _("Local cache folder cleaned:"), APOLLO_LOCAL_CACHE);
+}
+
+/*
+ * Asks for the online Saves DB URL (empty: no online Saves DB). The cached
+ * database files and the loaded list belong to the old one: they go.
+ */
+void db_url_callback(int sel)
+{
+	extern save_list_t online_saves;
+	char tmp[sizeof(apollo_config.save_db)], url[sizeof(apollo_config.save_db)];
+
+	snprintf(tmp, sizeof(tmp), "%s", apollo_config.save_db);
+	if (!osk_dialog_get_text(_("Enter the Online Database URL"), tmp, sizeof(tmp)))
+		return;
+
+	if (tmp[0] && tmp[strlen(tmp) - 1] != '/')
+	{
+		if (strlen(tmp) >= sizeof(tmp) - 1)
+		{
+			show_message(_("Error! The URL is too long"));
+			return;
+		}
+		strcat(tmp, "/");
+	}
+
+	if (strcmp(tmp, apollo_config.save_db) != 0)
+	{
+		strcpy(apollo_config.save_db, tmp);
+
+		LOG("Saves DB URL: %s, cleaning '%s'...", apollo_config.save_db, APOLLO_LOCAL_CACHE);
+		clean_directory(APOLLO_LOCAL_CACHE);
+
+		if (online_saves.list)
+		{
+			UnloadGameList(online_saves.list);
+			online_saves.list = NULL;
+			menu_old_sel[MENU_ONLINE_DB] = 0;
+		}
+	}
+
+	show_message("%s\n%s", _("Online database URL changed to:"), url_to_display(apollo_config.save_db, url, sizeof(url)));
+}
+
+/*
+ * Asks for the FTP server URL (empty: no FTP backups), then tests it: the
+ * server's apollo.txt lists the users that keep backups there, like on the
+ * other Apollo platforms.
+ */
+void ftp_url_callback(int sel)
+{
+	char tmp[sizeof(apollo_config.ftp_url)];
+	char *data;
+	int ret;
+
+	strncpy(tmp, apollo_config.ftp_url[0] ? apollo_config.ftp_url : "ftp://user:pass@192.168.0.10:21/folder/", sizeof(tmp));
+	tmp[sizeof(tmp) - 1] = 0;
+	if (!osk_dialog_get_text(_("Enter the FTP server URL"), tmp, sizeof(tmp)))
+		return;
+
+	// leave room for the '/' and the user folder (save_list_t.path)
+	if (strlen(tmp) > sizeof(tmp) - sizeof(FTP_USER_FOLDER) - 1)
+	{
+		show_message(_("Error! The URL is too long"));
+		return;
+	}
+
+	if (!tmp[0])
+	{
+		apollo_config.ftp_url[0] = 0;
+		show_message(_("FTP server URL cleared"));
+		return;
+	}
+
+	if (tmp[strlen(tmp) - 1] != '/')
+		strcat(tmp, "/");
+
+	if (!network_up())
+	{
+		show_message("%s\n\n%s", _("Error! No network connection"), _("A Broadband Adapter or LAN Adapter is needed"));
+		return;
+	}
+
+	strcpy(apollo_config.ftp_url, tmp);
+
+	// test the connection: read the users list, and add this one if needed
+	ftp_init();
+	init_loading_screen("Testing connection...");
+	ret = ftp_download(apollo_config.ftp_url, "apollo.txt", APOLLO_LOCAL_CACHE "users.ftp", 0);
+	data = ret ? readTextFile(APOLLO_LOCAL_CACHE "users.ftp", NULL) : NULL;
+
+	if (!data || strstr(data, FTP_USER_ID) == NULL)
+	{
+		LOG("Updating users index...");
+		FILE* fp = fopen(APOLLO_LOCAL_CACHE "users.ftp", "w");
+		if (fp)
+		{
+			fprintf(fp, "; Apollo Save Tool (DC) v" APOLLO_VERSION "\r\n" FTP_USER_ID "\r\n");
+			fclose(fp);
+		}
+
+		ret = ftp_append(APOLLO_LOCAL_CACHE "users.ftp", apollo_config.ftp_url, "apollo.txt");
+	}
+	free(data);
+	unlink(APOLLO_LOCAL_CACHE "users.ftp");
+	stop_loading_screen();
+	ftp_end();
+
+	if (ret)
+		show_message("%s\n%s", _("FTP server URL changed to:"), apollo_config.ftp_url);
+	else
+		show_message("%s\n%s\n\n%s", _("Error! Couldn't connect to FTP server"), apollo_config.ftp_url, _("Check debug logs for more information"));
 }
 
 void upd_appdata_callback(int sel)
@@ -294,10 +417,10 @@ void log_callback(int sel)
  * came from, or to the first VMU found.
  */
 #define SETTINGS_FILE           "APOLLOCONFIG"
-#define SETTINGS_BLOCKS         2
+#define SETTINGS_BLOCKS         3
 #define SETTINGS_DATA_OFF       (VMS_HEADER_SIZE + VMS_ICON_SIZE)
 
-_Static_assert(SETTINGS_DATA_OFF + sizeof(app_config_t) <= SETTINGS_BLOCKS * VMU_BLOCK_SIZE, "settings don't fit in 2 blocks");
+_Static_assert(SETTINGS_DATA_OFF + sizeof(app_config_t) <= SETTINGS_BLOCKS * VMU_BLOCK_SIZE, "settings don't fit in 3 blocks");
 
 static char settings_vmu[VMUDEV_PATH_LEN];      // VMU the settings were read from / written to
 static int settings_crc = -1;                   // VMS CRC of the file on that VMU, to skip writes when nothing changed
@@ -404,6 +527,7 @@ static int read_settings_file(const char* path, app_config_t* config)
 
 		memcpy(config, file_cfg, sizeof(app_config_t));
 		config->user_id = user_id;
+		config->ftp_url[sizeof(config->ftp_url) - 1] = 0;
 		// the running version, not the one that saved the file
 		strncpy(config->app_ver, APOLLO_VERSION, sizeof(config->app_ver));
 		settings_crc = vms.crc;
