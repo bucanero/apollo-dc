@@ -13,7 +13,7 @@
 #                       from apollo-saves DC/ (same layout as the online database)
 #
 # The VMU save file name -> Saves DB game index is built into the app instead
-# (data/dcsavedb.txt, from tools/gen_savedb.py), so it works without the disc.
+# (apollo-patches' dcsavedb.txt; see CMakeLists.txt), so it works without the disc.
 #
 # Needs mkdcdisc (https://gitlab.com/simulant/mkdcdisc) in PATH, or MKDCDISC set.
 
