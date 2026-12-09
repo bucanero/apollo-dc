@@ -22,7 +22,6 @@ set(CMAKE_EXE_LINKER_FLAGS "${CMAKE_EXE_LINKER_FLAGS} -s")
 
 include_directories(
   include
-  tools/lan-discovery
   $ENV{KOS_PORTS}/include/freetype2
   $ENV{KOS_PORTS}/include/zlib
   $ENV{KOS_PORTS}/include/libzip
@@ -110,8 +109,6 @@ add_executable(${PROJECT_NAME}
   source/zip_util.c
   source/vmzip.c
   source/http.c
-  source/lan_host.c
-  tools/lan-discovery/lan_discovery.c
 )
 
 target_link_libraries(${PROJECT_NAME}
