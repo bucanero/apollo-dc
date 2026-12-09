@@ -58,14 +58,25 @@ file(GLOB res_files RELATIVE
 )
 add_resources(apollo_res ${res_files})
 
-# The Saves DB file name index (tools/gen_savedb.py), zlib-compressed and built in
-# as binary_data_dcsavedb_z: 4-byte little-endian text size, then the zlib data
+# The save and patch databases: apollo-patches for the Saves DB file name index
+# below, and both for the disc image
+set(APOLLO_SAVES_DIR "${CMAKE_SOURCE_DIR}/../apollo-saves" CACHE PATH "apollo-saves checkout (uses its DC/ folder)")
+set(APOLLO_PATCHES_DIR "${CMAKE_SOURCE_DIR}/../apollo-patches" CACHE PATH "apollo-patches checkout")
+
+# The Saves DB file name index (VMU file name -> Saves DB game): apollo-patches'
+# dcsavedb.txt, built from apollo-saves' DC/ by its tools/gen_savedb.py (the
+# same file the PS3, PS4 and Vita update packs ship). zlib-compressed and built
+# in as binary_data_dcsavedb_z: 4-byte little-endian text size, then the zlib data
+set(savedb_txt ${APOLLO_PATCHES_DIR}/dcsavedb.txt)
+if(NOT EXISTS ${savedb_txt})
+  message(FATAL_ERROR "Missing ${savedb_txt}: set APOLLO_PATCHES_DIR")
+endif()
 set(savedb_z ${CMAKE_CURRENT_BINARY_DIR}/data/dcsavedb.z)
 add_custom_command(OUTPUT ${savedb_z}.o
   COMMAND ${CMAKE_COMMAND} -E make_directory ${CMAKE_CURRENT_BINARY_DIR}/data
-  COMMAND python3 -c "import sys, zlib; d = open(sys.argv[1], 'rb').read(); open(sys.argv[2], 'wb').write(len(d).to_bytes(4, 'little') + zlib.compress(d, 9))" ${CMAKE_SOURCE_DIR}/data/dcsavedb.txt data/dcsavedb.z
+  COMMAND python3 -c "import sys, zlib; d = open(sys.argv[1], 'rb').read(); open(sys.argv[2], 'wb').write(len(d).to_bytes(4, 'little') + zlib.compress(d, 9))" ${savedb_txt} data/dcsavedb.z
   COMMAND $ENV{KOS_BASE}/utils/bin2o/bin2o data/dcsavedb.z bsymdcsavedb ${savedb_z}.o
-  DEPENDS ${CMAKE_SOURCE_DIR}/data/dcsavedb.txt
+  DEPENDS ${savedb_txt}
   WORKING_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}
   COMMENT "Building resource ${savedb_z}.o"
   VERBATIM
@@ -128,8 +139,6 @@ add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
 )
 
 # Self-booting disc image: the app, plus app data and the offline Saves DB (see tools/make_disc.sh)
-set(APOLLO_SAVES_DIR "${CMAKE_SOURCE_DIR}/../apollo-saves" CACHE PATH "apollo-saves checkout (uses its DC/ folder)")
-set(APOLLO_PATCHES_DIR "${CMAKE_SOURCE_DIR}/../apollo-patches" CACHE PATH "apollo-patches checkout")
 set(MKDCDISC "mkdcdisc" CACHE FILEPATH "mkdcdisc executable")
 
 add_custom_target(cdi

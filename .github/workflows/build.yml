@@ -52,6 +52,7 @@ jobs:
           git -C /opt/toolchains/dc/kos-ports submodule update --init --recursive --depth 1
           clone_at https://gitlab.com/simulant/mkdcdisc.git $MKDCDISC_COMMIT /opt/mkdcdisc
           # disc contents: only the Dreamcast parts of the save and patch databases
+          # (apollo-patches' top-level files, dctitleid.txt and dcsavedb.txt, come too)
           git clone --depth 1 --filter=blob:none --sparse https://github.com/bucanero/apollo-saves ../apollo-saves
           git -C ../apollo-saves sparse-checkout set DC
           git clone --depth 1 --filter=blob:none --sparse https://github.com/bucanero/apollo-patches ../apollo-patches
