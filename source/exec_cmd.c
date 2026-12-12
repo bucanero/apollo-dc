@@ -13,6 +13,7 @@
 #include "vmu_card.h"
 #include "vmzip.h"
 #include "web.h"
+#include "lan_host.h"
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -360,7 +361,7 @@ done:
 // http://dc-ip:8080/dci/<n>/<name>.DCI   save <n> as .DCI
 // http://dc-ip:8080/vms/<n>/<name>.VMS   save <n> as .VMS (with the .VMI below)
 // http://dc-ip:8080/vmi/<n>/<name>.VMI
-// http://dc-ip:8080/ico/<n>/icon.png     save <n>'s icon
+// http://dc-ip:8080/icon/<n>/icon0.png   save <n>'s icon
 // POST http://dc-ip:8080/upload          .DCI / .VMI + .VMS files to import
 static int webVmuHandler(web_request_t* req, web_response_t* res, void* usr_data)
 {
@@ -370,7 +371,7 @@ static int webVmuHandler(web_request_t* req, web_response_t* res, void* usr_data
 	uint8_t *data, *out = NULL;
 	vmu_dirent_t ent;
 	vms_header_t vms;
-	char kind[4];
+	char kind[5];
 	size_t len, olen = 0;
 	int id, ok;
 
@@ -380,12 +381,12 @@ static int webVmuHandler(web_request_t* req, web_response_t* res, void* usr_data
 	if (strcmp(req->resource, "/") == 0 || strcmp(req->resource, "/index.html") == 0)
 		return web_vmu_index(web, res);
 
-	if (sscanf(req->resource, "/%3[a-z]/%d/", kind, &id) != 2 || id < 0 ||
+	if (sscanf(req->resource, "/%4[a-z]/%d/", kind, &id) != 2 || id < 0 ||
 		(item = list_get_item(web->list, id)) == NULL || item->type != FILE_TYPE_VMS ||
-		(strcmp(kind, "dci") && strcmp(kind, "vms") && strcmp(kind, "vmi") && strcmp(kind, "ico")))
+		(strcmp(kind, "dci") && strcmp(kind, "vms") && strcmp(kind, "vmi") && strcmp(kind, "icon")))
 		return 0;
 
-	if (strcmp(kind, "ico") == 0)
+	if (strcmp(kind, "icon") == 0)
 	{
 		uint8_t* icon;
 
@@ -490,6 +491,143 @@ static void* dc_host_callback(int id, uint32_t* size)
 
 	if (size) *size = 1;
 	return host_buf;
+}
+
+static void hostSavesLAN(void)
+{
+	char ip[16] = "", sys_name[64];
+	int ok;
+
+	if (!network_up())
+	{
+		show_message("%s\n\n%s", _("Error! No network connection"), _("A Broadband Adapter or LAN Adapter is needed"));
+		return;
+	}
+	network_get_ip(ip, sizeof(ip));
+
+	// the Dreamcast has no system name: empty, unless the host callback gets one
+	snprintf(sys_name, sizeof(sys_name), "%s", (char*) dc_host_callback(APOLLO_HOST_SYS_NAME, NULL));
+
+	init_loading_screen("Reading saves...");
+	ok = lan_host_start(sys_name);
+	stop_loading_screen();
+
+	if (!ok)
+	{
+		show_message(_("Error starting Web Server!"));
+		return;
+	}
+
+	LOG("LAN host on http://%s:8080/db/", ip);
+	show_message("%s\nhttp://%s:8080/db/\n\nDC: %d\n\n%s\n%s",
+		_("Sharing saves on the LAN. Online DB URL:"), ip, lan_host_count(),
+		_("Other Apollo apps can find this system with \"Find saves on LAN\"."), _("Press OK to stop the Server."));
+
+	init_loading_screen("Stopping server...");
+	lan_host_stop();
+	stop_loading_screen();
+}
+
+#define LAN_MAX_HOSTS   8
+
+// A host that says what it offers, and DC isn't in it, has nothing for this app
+static int host_offers_dc(const lan_disc_host_t* h)
+{
+	char offers[64];
+
+	if (!lan_disc_get_field(h->info, "offers", offers, sizeof(offers)))
+		return 1;
+
+	for (char* p = strtok(offers, ","); p; p = strtok(NULL, ","))
+		if (strcmp(p, "DC") == 0)
+			return 1;
+
+	return 0;
+}
+
+// Finds the Apollo hosts on the LAN that have Dreamcast saves, and lets the
+// user pick one. The menu then opens the save database on that host (see
+// lan_connect_request).
+static void connectLAN(void)
+{
+	lan_disc_host_t hosts[LAN_MAX_HOSTS];
+	char labels[LAN_MAX_HOSTS][96];
+	const char* opts[LAN_MAX_HOSTS + 1];
+	char sys_name[64], url[256];
+	int n, count = 0, sel, ok;
+
+	if (!network_up())
+	{
+		show_message("%s\n\n%s", _("Error! No network connection"), _("A Broadband Adapter or LAN Adapter is needed"));
+		return;
+	}
+
+	snprintf(sys_name, sizeof(sys_name), "%s", (char*) dc_host_callback(APOLLO_HOST_SYS_NAME, NULL));
+
+	init_loading_screen("Searching for hosts...");
+	n = lan_find_hosts(sys_name, hosts, LAN_MAX_HOSTS);
+	stop_loading_screen();
+
+	if (n < 0)
+	{
+		show_message("%s\n\n%s", _("Error! No network connection"), _("A Broadband Adapter or LAN Adapter is needed"));
+		return;
+	}
+
+	for (int i = 0; i < n; i++)
+	{
+		char name[48] = "", plat[8] = "?";
+
+		LOG("[LAN client] %s: %s", hosts[i].ip, hosts[i].info);
+		if (!host_offers_dc(&hosts[i]))
+			continue;
+
+		// keep the hosts listed in the same order as their labels
+		hosts[count] = hosts[i];
+		lan_disc_get_field(hosts[count].info, "name", name, sizeof(name));
+		lan_disc_get_field(hosts[count].info, "plat", plat, sizeof(plat));
+
+		if (name[0])
+			snprintf(labels[count], sizeof(labels[count]), "%s - %.28s (%s)", hosts[count].ip, name, plat);
+		else
+			snprintf(labels[count], sizeof(labels[count]), "%s (%s)", hosts[count].ip, plat);
+		opts[count] = labels[count];
+		count++;
+	}
+	opts[count] = NULL;
+
+	if (count == 0)
+	{
+		show_message("%s\n%s", _("No Apollo hosts with Dreamcast saves found on the LAN."), _("Start \"Share saves on LAN\" on the other system, and try again."));
+		return;
+	}
+
+	sel = show_multi_dialog(opts, _("Select a host"));
+	if (sel < 0)
+		return;
+
+	if (!lan_host_url(&hosts[sel], url, sizeof(url)) || strlen(url) >= sizeof(lan_db_url))
+		return;
+
+	// a system that answers discovery may still not serve saves (another
+	// program on the port, a firewall): check before leaving this menu
+	// No separate TCP check here (the PS3 needs one): KOS sockets honour curl's
+	// connect timeout, and Flycast aborts when a connection is closed before
+	// its own connection to the host is done
+	init_loading_screen("Connecting...");
+	ok = http_download(url, "", APOLLO_LOCAL_CACHE "lanhost.html", 0);
+	stop_loading_screen();
+	unlink(APOLLO_LOCAL_CACHE "lanhost.html");
+
+	if (!ok)
+	{
+		show_message("%s\n%s", _("Error! The host isn't answering:"), url);
+		return;
+	}
+
+	LOG("[LAN client] connecting to %s", url);
+	strcpy(lan_db_url, url);
+	lan_connect_request = 1;
 }
 
 static int list_has_name(list_t* list, const char* fname)
@@ -1688,6 +1826,16 @@ void execCodeCommand(code_entry_t* code, const char* codecmd)
 
 		case CMD_URL_DOWNLOAD:
 			downloadLink(codecmd[1]);
+			code->activated = 0;
+			break;
+
+		case CMD_NET_LAN_HOST:
+			hostSavesLAN();
+			code->activated = 0;
+			break;
+
+		case CMD_NET_LAN_CONNECT:
+			connectLAN();
 			code->activated = 0;
 			break;
 

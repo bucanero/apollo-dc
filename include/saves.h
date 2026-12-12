@@ -85,6 +85,8 @@ enum cmd_code_enum
     CMD_EXTRACT_ARCHIVE,
     CMD_URL_DOWNLOAD,
     CMD_NET_WEBSERVER,
+    CMD_NET_LAN_HOST,
+    CMD_NET_LAN_CONNECT,
 
 // Dreamcast VMU commands
     CMD_DELETE_SAVE,
@@ -229,10 +231,12 @@ int vmu_file_write(const char* vmu_path, const char* name, const uint8_t* data, 
 int vmu_save_delete(const save_entry_t* save);
 int dc_save_file_read(const char* path, uint8_t dirent[32], uint8_t** data, size_t* len);
 int ReadOnlineSaves(save_entry_t * game);
+int is_official_db(const char* url);
 int ReadBackupCodes(save_entry_t * bup);
 
 int network_up(void);
 int network_get_ip(char* ip, size_t len);
+int network_get_netmask(char* mask, size_t len);
 int http_init(void);
 void http_end(void);
 int http_download(const char* url, const char* filename, const char* local_dst, int show_progress);

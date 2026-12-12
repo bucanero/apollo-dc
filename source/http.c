@@ -81,6 +81,17 @@ int network_get_ip(char* ip, size_t len)
 	return 1;
 }
 
+// The network's netmask ("255.255.255.0"), once the network is up
+int network_get_netmask(char* mask, size_t len)
+{
+	if (net_state <= 0 || !net_default_dev)
+		return 0;
+
+	snprintf(mask, len, "%d.%d.%d.%d", net_default_dev->netmask[0], net_default_dev->netmask[1],
+		net_default_dev->netmask[2], net_default_dev->netmask[3]);
+	return 1;
+}
+
 int http_init(void)
 {
 	return HTTP_SUCCESS;

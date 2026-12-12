@@ -10,6 +10,7 @@
 #include <stdatomic.h>
 
 #include "saves.h"
+#include "lan_host.h"
 #include "utils.h"
 #include "common.h"
 #include "dcpad.h"
@@ -416,6 +417,13 @@ void update_db_path(char* path)
 	const char* opt_path[4];
 	char check[128];
 	int sel, count = 0;
+
+	// connected to a LAN host ("Find saves on LAN"): no need to ask
+	if (lan_db_url[0])
+	{
+		strcpy(path, lan_db_url);
+		return;
+	}
 
 	for (int i = 0; i < 3; i++)
 	{
