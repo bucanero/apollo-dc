@@ -4,8 +4,18 @@ All notable changes to the `apollo-dc` project will be documented in this file. 
 
 ## [Unreleased]()
 
+---
+
+## [v2.0.0](https://github.com/bucanero/apollo-dc/releases/tag/v2.0.0) - 2026-12-12
+
 ### Added
 
+* Localization: the app follows the Dreamcast's system (BIOS) language
+  - English, Japanese, German, French, Spanish, and Italian
+  - Translations are gettext `.po` files (`/cd/APOLLO/DATA/lang_<code>.po` on the disc), with `docs/translate.po` as the template
+* On-screen keyboard, for typing URLs and other text with the controller
+  - Lowercase, uppercase, and symbols layouts; L / R move the cursor, X deletes, Y adds a space, Start is done
+* User Tools > Network Tools: "URL link Downloader (http, https, ftp, ftps)" downloads a file to the root of the SD card or PC
 * Local web server, with a Broadband Adapter or LAN Adapter (uses dbglogger's new web server)
   - VMU saves: "Start local Web Server" in Bulk Save Management lists the VMU's saves with their icons, and downloads each one as `.DCI` or `.VMS` + `.VMI` from a web browser
   - Upload `.DCI` files, or `.VMI` + `.VMS` pairs, from the browser to the VMU (optionally replacing saves already on it)
@@ -25,6 +35,9 @@ All notable changes to the `apollo-dc` project will be documented in this file. 
 * Saves DB games are listed by disc ID (product number, e.g. `MK-51064`, `T-1214M`), with regional releases kept apart
 * Save patches are named by disc ID (e.g. `T-1212N.savepatch`), and found from a save's VMU file name with `dctitleid.txt`
 * Settings use 3 VMU blocks (for the FTP server URL): settings saved by v1.0.0 are reset to the defaults once
+* Text is drawn from a single font atlas texture, one draw call per font, for faster screen updates
+
+---
 
 ## [v1.0.0](https://github.com/bucanero/apollo-dc/releases/tag/v1.0.0) - 2026-11-28
 
