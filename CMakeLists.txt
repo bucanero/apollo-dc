@@ -109,6 +109,7 @@ add_executable(${PROJECT_NAME}
   source/zip_util.c
   source/vmzip.c
   source/http.c
+  source/lan_host.c
 )
 
 target_link_libraries(${PROJECT_NAME}

@@ -762,6 +762,12 @@ int ReadVmuCodes(save_entry_t * save)
  *	_count_count:	Pointer to int (set to the number of codes within the ncl)
  * Return:			Returns an array of code_entry, null if failed to load
  */
+// The official online database's lists are cached for a day (ONLINE_CACHE_TIMEOUT)
+int is_official_db(const char* url)
+{
+	return (strncmp(url, ONLINE_URL, strlen(ONLINE_URL)) == 0);
+}
+
 int ReadOnlineSaves(save_entry_t * game)
 {
 	code_entry_t* item;
@@ -775,11 +781,18 @@ int ReadOnlineSaves(save_entry_t * game)
 		if (!http_download(game->path, "saves.txt", path, 1))
 			return 0;
 	}
+	// other online databases (a LAN host, a custom URL): always the current saves.txt
+	else if (!is_official_db(game->path))
+	{
+		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "URL_%s.txt", game->title_id);
+		if (!http_download(game->path, "saves.txt", path, 1))
+			return 0;
+	}
 	else
 	{
 		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%s.txt", game->title_id);
 
-		if (file_exists(path) == SUCCESS && strcmp(apollo_config.save_db, ONLINE_URL) == 0)
+		if (file_exists(path) == SUCCESS)
 		{
 			struct stat stats;
 			stat(path, &stats);
@@ -877,6 +890,10 @@ int ReadBackupCodes(save_entry_t * bup)
 		// asks for the URL with the on-screen keyboard, and saves the file to the root of the storage picked
 		_addStorageCommand(bup->codes, CHAR_ICON_NET " ", _("URL link Downloader (http, https, ftp, ftps)"), _("Download to"), CMD_URL_DOWNLOAD, 0);
 		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Local Web Server (full system access)"), CMD_NET_WEBSERVER);
+		list_append(bup->codes, cmd);
+		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Share saves on LAN (host)"), CMD_NET_LAN_HOST);
+		list_append(bup->codes, cmd);
+		cmd = _createCmdCode(PATCH_COMMAND, CHAR_ICON_NET " ", _("Find saves on LAN (connect to a host)"), CMD_NET_LAN_CONNECT);
 		list_append(bup->codes, cmd);
 		return list_count(bup->codes);
 
@@ -1329,10 +1346,13 @@ static void _ReadOnlineListEx(const char* urlPath, uint16_t flag, list_t *list)
 		snprintf(path, sizeof(path), "%sgames.txt", urlPath);
 	else
 	{
-		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%04X_games.txt", flag);
+		// other databases (FTP, a LAN host, a custom URL) get their own file
+		int official = is_official_db(urlPath);
 
-		// FTP backups change with every upload: always re-download
-		if (!(flag & SAVE_FLAG_FTP) && file_exists(path) == SUCCESS && strcmp(apollo_config.save_db, ONLINE_URL) == 0)
+		snprintf(path, sizeof(path), APOLLO_LOCAL_CACHE "%04X_games.%s", flag, official ? "txt" : "url");
+
+		// FTP backups change with every upload, and others aren't cached: always re-download
+		if (!(flag & SAVE_FLAG_FTP) && official && file_exists(path) == SUCCESS)
 		{
 			struct stat stats;
 			stat(path, &stats);
@@ -1433,8 +1453,8 @@ typedef struct
 } savedb_entry_t;
 
 /*
- * The Saves DB file name index built into the app (tools/gen_savedb.py makes
- * data/dcsavedb.txt, CMakeLists.txt zlib-compresses it): PATTERN<tab>GAME_ID<tab>Game name
+ * The Saves DB file name index built into the app (apollo-patches'
+ * dcsavedb.txt, zlib-compressed by CMakeLists.txt): PATTERN<tab>GAME_ID<tab>Game name
  * lines, most specific first. Unpacked on first use and kept; *count is 0 if it
  * can't be unpacked.
  */
