@@ -519,13 +519,40 @@ static void hostSavesLAN(void)
 	}
 
 	LOG("LAN host on http://%s:8080/db/", ip);
-	show_message("%s\nhttp://%s:8080/db/\n\nDC: %d\n\n%s\n%s",
-		_("Sharing saves on the LAN. Online DB URL:"), ip, lan_host_count(),
+	show_message("%s\n%s %s\n\nDC: %d\n\n%s\n%s",
+		_("Sharing saves on the LAN."), _("Host IP:"), ip, lan_host_count(),
 		_("Other Apollo apps can find this system with \"Find saves on LAN\"."), _("Press OK to stop the Server."));
 
 	init_loading_screen("Stopping server...");
 	lan_host_stop();
 	stop_loading_screen();
+}
+
+// Asks for the IP of a host that discovery didn't find, prefilled with this
+// system's subnet ("192.168.1."). The port and path are always the standard
+// ones (see lan_host_url_ip). Returns 1 with the IP, as a.b.c.d, in `ip`.
+static int ask_host_ip(char* ip, size_t len)
+{
+	char text[32] = "", url[64];
+	unsigned int a, b, c, d;
+	char* dot;
+
+	if (lan_local_ip(text, sizeof(text)) && (dot = strrchr(text, '.')) != NULL)
+		dot[1] = 0;
+	else
+		text[0] = 0;
+
+	if (!osk_dialog_get_text(_("Enter the host's IP address"), text, sizeof(text)))
+		return 0;
+
+	if (!lan_host_url_ip(text, url, sizeof(url)) || sscanf(text, "%u.%u.%u.%u", &a, &b, &c, &d) != 4)
+	{
+		show_message("%s\n%s", _("Error! Invalid IP address:"), text);
+		return 0;
+	}
+
+	snprintf(ip, len, "%u.%u.%u.%u", a, b, c, d);
+	return 1;
 }
 
 #define LAN_MAX_HOSTS   8
@@ -552,8 +579,8 @@ static void connectLAN(void)
 {
 	lan_disc_host_t hosts[LAN_MAX_HOSTS];
 	char labels[LAN_MAX_HOSTS][96];
-	const char* opts[LAN_MAX_HOSTS + 1];
-	char sys_name[64], url[256];
+	const char* opts[LAN_MAX_HOSTS + 2];
+	char sys_name[64], url[256], ip[16];
 	int n, count = 0, sel, ok;
 
 	if (!network_up())
@@ -594,19 +621,34 @@ static void connectLAN(void)
 		opts[count] = labels[count];
 		count++;
 	}
-	opts[count] = NULL;
+	opts[count] = _("Enter host IP manually");
+	opts[count + 1] = NULL;
 
+	// none found: discovery may be blocked on this network (AP or client
+	// isolation), while the host can still be reached at its IP
 	if (count == 0)
-	{
-		show_message("%s\n%s", _("No Apollo hosts with Dreamcast saves found on the LAN."), _("Start \"Share saves on LAN\" on the other system, and try again."));
-		return;
-	}
+		sel = show_dialog(DIALOG_TYPE_YESNO, "%s\n%s\n\n%s", _("No Apollo hosts with Dreamcast saves found on the LAN."),
+			_("Start \"Share saves on LAN\" on the other system, and try again."), _("Enter the host's IP address?")) ? 0 : -1;
+	else
+		sel = show_multi_dialog(opts, _("Select a host"));
 
-	sel = show_multi_dialog(opts, _("Select a host"));
 	if (sel < 0)
 		return;
 
-	if (!lan_host_url(&hosts[sel], url, sizeof(url)) || strlen(url) >= sizeof(lan_db_url))
+	// the last option: a host's IP, typed in
+	if (sel == count)
+	{
+		if (!ask_host_ip(ip, sizeof(ip)) || !lan_host_url_ip(ip, url, sizeof(url)))
+			return;
+	}
+	else
+	{
+		snprintf(ip, sizeof(ip), "%s", hosts[sel].ip);
+		if (!lan_host_url(&hosts[sel], url, sizeof(url)))
+			return;
+	}
+
+	if (strlen(url) >= sizeof(lan_db_url))
 		return;
 
 	// a system that answers discovery may still not serve saves (another
