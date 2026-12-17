@@ -624,13 +624,10 @@ static void connectLAN(void)
 	opts[count] = _("Enter host IP manually");
 	opts[count + 1] = NULL;
 
-	// none found: discovery may be blocked on this network (AP or client
-	// isolation), while the host can still be reached at its IP
-	if (count == 0)
-		sel = show_dialog(DIALOG_TYPE_YESNO, "%s\n%s\n\n%s", _("No Apollo hosts with Dreamcast saves found on the LAN."),
-			_("Start \"Share saves on LAN\" on the other system, and try again."), _("Enter the host's IP address?")) ? 0 : -1;
-	else
-		sel = show_multi_dialog(opts, _("Select a host"));
+	// the list always ends with "Enter host IP manually": with no host found
+	// (discovery blocked on this network: AP or client isolation, a guest
+	// network...) it's the only option
+	sel = show_multi_dialog(opts, _("Select a host"));
 
 	if (sel < 0)
 		return;
