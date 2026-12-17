@@ -418,7 +418,7 @@ void update_db_path(char* path)
 	char check[128];
 	int sel, count = 0;
 
-	// connected to a LAN host ("Find saves on LAN"): no need to ask
+	// connected to a LAN host ("LAN Save Sharing: Connect to a host"): no need to ask
 	if (lan_db_url[0])
 	{
 		strcpy(path, lan_db_url);
