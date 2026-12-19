@@ -42,7 +42,7 @@ static int _import_dc_save(const char* file, const char* vmu_path, int overwrite
 	" table thead tr { background-color: #009879; color: #ffffff; text-align: left; } table th, td { padding: 12px 15px; }" \
 	" table tbody tr { border-bottom: 1px solid #dddddd; } table tbody tr:nth-of-type(even) { background-color: #f3f3f3; }" \
 	" table tbody tr:last-of-type { border-bottom: 2px solid #009879; } a { margin-right: 10px; }</style>" \
-	"<script>function show(id) { var im = document.getElementById('img' + id); im.src = '/ico/' + id + '/icon.png';" \
+	"<script>function show(id) { var im = document.getElementById('img' + id); im.src = '/icon/' + id + '/icon0.png';" \
 	" im.style.display = 'block'; document.getElementById('btn' + id).style.display = 'none'; }</script>" \
 	"</head><body><h1>.:: Apollo Save Tool</h1>"
 

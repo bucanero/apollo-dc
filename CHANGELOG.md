@@ -6,6 +6,21 @@ All notable changes to the `apollo-dc` project will be documented in this file. 
 
 ---
 
+## [v2.5.0](https://github.com/bucanero/apollo-dc/releases/tag/v2.5.0) - 2026-12-25
+
+### Added
+
+* LAN Save Sharing (Network Tools): copy saves between Apollo apps on the same network (PS2, PS3, PS4, PSP, Vita and Dreamcast)
+  - "LAN Save Sharing: Start host mode" shares the saves on this Dreamcast's VMUs, and in the VMU images on the SD card and PC, with the other Apollo apps, and shows the host's IP address
+  - "LAN Save Sharing: Connect to a host" finds the hosts on the network, and lists the host's Dreamcast saves to download, like the Online Database
+  - Needs a Broadband Adapter or LAN Adapter
+
+### Misc
+
+* Add missing translation strings (LAN Save Sharing, `Update Application Data`)
+
+---
+
 ## [v2.0.0](https://github.com/bucanero/apollo-dc/releases/tag/v2.0.0) - 2026-12-12
 
 ### Added

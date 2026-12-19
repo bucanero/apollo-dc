@@ -834,3 +834,47 @@ msgstr ""
 #: settings.c:166
 msgid "Online database URL changed to:"
 msgstr ""
+
+#: saves.c
+msgid "LAN Save Sharing: Connect to a host"
+msgstr ""
+
+#: saves.c
+msgid "LAN Save Sharing: Start host mode"
+msgstr ""
+
+#: exec_cmd.c
+msgid "Sharing saves on the LAN."
+msgstr ""
+
+#: exec_cmd.c
+msgid "Host IP:"
+msgstr ""
+
+#: exec_cmd.c
+msgid "Other Apollo apps can now connect to this system."
+msgstr ""
+
+#: exec_cmd.c
+msgid "Select a host"
+msgstr ""
+
+#: exec_cmd.c
+msgid "Enter host IP manually"
+msgstr ""
+
+#: exec_cmd.c
+msgid "Enter the host's IP address"
+msgstr ""
+
+#: exec_cmd.c
+msgid "Error! Invalid IP address:"
+msgstr ""
+
+#: exec_cmd.c
+msgid "Error! The host isn't answering:"
+msgstr ""
+
+#: settings.c
+msgid "Update Application Data"
+msgstr ""
