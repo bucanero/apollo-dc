@@ -874,7 +874,3 @@ msgstr ""
 #: exec_cmd.c
 msgid "Error! The host isn't answering:"
 msgstr ""
-
-#: settings.c
-msgid "Update Application Data"
-msgstr ""

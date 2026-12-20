@@ -14,10 +14,14 @@ All notable changes to the `apollo-dc` project will be documented in this file. 
   - "LAN Save Sharing: Start host mode" shares the saves on this Dreamcast's VMUs, and in the VMU images on the SD card and PC, with the other Apollo apps, and shows the host's IP address
   - "LAN Save Sharing: Connect to a host" finds the hosts on the network, and lists the host's Dreamcast saves to download, like the Online Database
   - Needs a Broadband Adapter or LAN Adapter
+* Apollo Patch Engine v3.0.2
+  - Python: `int.from_bytes()` and `int.to_bytes()` support the `'big'` byte order, and `from_bytes()` reads values larger than 64 bits
+  - Fix MicroPython slices with very large bounds, `int.to_bytes()` with length `0`, and `zlib` running out of memory on large data
+  - Files that fail to write (e.g. a full drive) are reported as an error, instead of a success
 
 ### Misc
 
-* Add missing translation strings (LAN Save Sharing, `Update Application Data`)
+* Add missing translation strings (LAN Save Sharing)
 
 ---
 
