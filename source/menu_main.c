@@ -541,14 +541,26 @@ static void doMainMenu(void)
 
 static void doAboutMenu(void)
 {
+	// Leon & Luna screen: 0 if closed, else 0x02 | the music setting to restore
+	static int ll = 0;
+
 	// Check the pads.
 	if (dcPadGetButtonPressed(CONT_B))
 	{
+		if (ll)
+			music_callback(!(ll & 0x01));
+
+		ll = 0;
 		SetMenu(MENU_MAIN_SCREEN);
 		return;
 	}
+	else if (!ll && dcPadGetButtonPressed(CONT_START))
+	{
+		ll = (0x02 | apollo_config.music);
+		music_callback(0);
+	}
 
-	Draw_AboutMenu();
+	Draw_AboutMenu(ll);
 }
 
 static void doOptionsMenu(void)
